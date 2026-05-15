@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum Esfera {
+  F  // Federal
+  E  // Estadual
+  M  // Municipal
+  D  // Distrital
+}
+
+enum Poder {
+  E  // Executivo
+  L  // Legislativo
+  J  // Judiciário
+}
+
+enum TipoPessoa {
+  PJ  // Pessoa Jurídica
+  PF  // Pessoa Física
+  PE  // Pessoa Estrangeira
+}
+
+enum TipoContrato {
+  CONTRATO
+  EMPENHO
+  CARTA_CONTRATO
+}
+
+enum SituacaoContrato {
+  ATIVO
+  ENCERRADO
+  SUSPENSO
+  RESCINDIDO
+}
+
+enum StatusNotificacao {
+  PENDENTE
+  ENVIADO
+  FALHA
+  LIDO
+}
+
+enum CanalNotificacao {
+  EMAIL
+  WHATSAPP
+}
+
+enum StatusProcessamento {
+  BRUTO           // Recebido da API, não processado
+  PDF_BAIXADO     // PDFs baixados
+  TEXTO_EXTRAIDO  // Texto do PDF extraído
+  CLASSIFICADO    // Insumos identificados
+  DISTRIBUIDO     // Notificação enviada ao fornecedor
+  ERRO            // Falha em alguma etapa
+}
+
+enum PlanoAssinatura {
+  GRATUITO
+  PRO
+  ENTERPRISE
+}
+
+// Models
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  password          String    // Hash bcrypt
+  name              String
+  whatsapp          String?   // Formato: 5511999999999
+  plano             PlanoAssinatura @default(GRATUITO)
+  ativo             Boolean   @default(true)
+  leadsPorDia       Int       @default(5)  // Limite baseado no plano
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relacionamentos
+  interesses        UserInterest[]
+  notificacoes      Notification[]
+  logsErro          LogError[]
+
+  @@map("users")
+}
+
+model UserInterest {
+  id                String    @id @default(uuid())
+  userId            String
+  productName       String    // Ex: "cimento", "luva hospitalar", "tinta"
+  uf                String?   // SP, RJ, MG... null = todo Brasil
+  minValue          Decimal?  @db.Decimal(15, 2)  // Valor mínimo de contrato
+  createdAt         DateTime  @default(now())
+
+  // Relacionamentos
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_interests")
+}
+
+model Contract {
+  id                    String    @id @default(uuid())
+  numeroControlePNCP    String    @unique  // Ex: 00394460000141-2-000001/2024
+  numeroControlePncpCompra String?  // Referência à compra original
+
+  // Fornecedor vencedor
+  nomeRazaoSocialFornecedor String
+  niFornecedor          String    // CNPJ ou CPF
+  tipoPessoa            TipoPessoa @default(PJ)
+
+  // Objeto e valores
+  objetoContrato        String    @db.Text
+  valorGlobal           Decimal   @db.Decimal(15, 2)
+  valorInicial          Decimal?  @db.Decimal(15, 2)
+
+  // Datas
+  dataAssinatura        DateTime
+  dataVigenciaInicio    DateTime?
+  dataVigenciaFim       DateTime?
+  dataPublicacaoPncp    DateTime?
+
+  // Órgão contratante
+  orgaoCnpj             String
+  orgaoRazaoSocial      String
+  esfera                Esfera
+  poder                 Poder
+
+  // Unidade executora
+  unidadeNome           String?
+  unidadeUf             String?   // Sigla: SP, RJ...
+  unidadeCodigoIbge     String?   // Código IBGE de 7 dígitos
+  unidadeMunicipio      String?
+
+  // Tipo e situação
+  tipoContrato          TipoContrato @default(CONTRATO)
+  situacao              SituacaoContrato @default(ATIVO)
+  categoriaProcessoId   Int?      // ID da categoria (Cessão, Compras, etc)
+
+  // Processamento interno
+  statusProcessamento   StatusProcessamento @default(BRUTO)
+  jsonRaw               Json      // JSON completo da API PNCP
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // Relacionamentos
+  files                 ContractFile[]
+  notifications         Notification[]
+  logErrors             LogError[]
+
+  @@index([dataAssinatura])
+  @@index([unidadeUf])
+  @@index([esfera])
+  @@index([valorGlobal])
+  @@index([statusProcessamento])
+  @@index([nomeRazaoSocialFornecedor])
+  @@map("contracts")
+}
+
+model ContractFile {
+  id                    String    @id @default(uuid())
+  contractId            String
+  sequencialDocumento   String    // ID do documento na API PNCP
+  titulo                String
+  tipoDocumento         String?   // PDF, DOCX...
+  url                   String?   // URL direta se disponível
+
+  // Download
+  downloaded            Boolean   @default(false)
+  filePath              String?   // Caminho local: /downloads/{contractId}/{filename}
+  fileSize              Int?      // Bytes
+  downloadAttempts      Int       @default(0)
+  lastDownloadAttempt   DateTime?
+
+  // Extração de texto
+  extractedText         String?   @db.Text
+  textExtractedAt       DateTime?
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // Relacionamentos
+  contract              Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  keywordSearches       KeywordSearch[]
+
+  @@index([contractId])
+  @@index([downloaded])
+  @@map("contract_files")
+}
+
+model KeywordSearch {
+  id                    String    @id @default(uuid())
+  contractFileId        String
+  keyword               String    // Palavra buscada: "cimento", "luva"
+  found                 Boolean   @default(false)
+  occurrences           Int       @default(0)
+  contextSnippet        String?   @db.Text  // Trecho com ±100 caracteres
+
+  createdAt             DateTime  @default(now())
+
+  // Relacionamentos
+  contractFile          ContractFile @relation(fields: [contractFileId], references: [id], onDelete: Cascade)
+
+  @@index([contractFileId])
+  @@index([keyword])
+  @@index([found])
+  @@map("keyword_searches")
+}
+
+model ProductCategory {
+  id                    String    @id @default(uuid())
+  name                  String    @unique  // "cimento", "aço", "tinta"
+  synonyms              String[]  // ["concreto", "argamassa"] — para busca flexível
+  relatedKeywords       String[]  // Palavras do PDF que indicam este produto
+  segment               String    // "construcao_civil", "saude", "automotivo"
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("product_categories")
+}
+
+model Keyword {
+  id        String   @id @default(uuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  terms     KeywordTerm[]
+
+  @@map("keywords")
+}
+
+model KeywordTerm {
+  id        String   @id @default(uuid())
+  keywordId String
+  termo     String
+  createdAt DateTime @default(now())
+
+  keyword   Keyword  @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@index([keywordId])
+  @@map("keyword_terms")
+}
+
+model Notification {
+  id                    String    @id @default(uuid())
+  userId                String
+  contractId            String
+
+  status                StatusNotificacao @default(PENDENTE)
+  canal                 CanalNotificacao  @default(EMAIL)
+
+  // Conteúdo
+  subject               String?   // Assunto do e-mail
+  body                  String?   @db.Text  // Corpo da mensagem
+
+  // Metadados de envio
+  sentAt                DateTime?
+  errorMessage          String?
+  retryCount            Int       @default(0)
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // Relacionamentos
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contract              Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([contractId])
+  @@index([status])
+  @@map("notifications")
+}
+
+model LogError {
+  id                    String    @id @default(uuid())
+  contractId            String?
+  userId                String?
+
+  operation             String    // "API_FETCH", "PDF_DOWNLOAD", "TEXT_EXTRACTION"
+  errorMessage          String    @db.Text
+  errorStack            String?   @db.Text
+
+  // Contexto
+  requestData           Json?     // Dados da requisição
+  responseData          Json?     // Resposta de erro
+
+  resolved              Boolean   @default(false)
+  resolvedAt            DateTime?
+
+  createdAt             DateTime  @default(now())
+
+  // Relacionamentos
+  contract              Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  user                  User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+  @@index([operation])
+  @@index([resolved])
+  @@index([createdAt])
+  @@map("log_errors")
+}
+
+model ColetaSchedule {
+  id                    String    @id @default(uuid())
+  dataInicial           DateTime  // Data de início da janela de coleta
+  dataFinal             DateTime  // Data de fim da janela
+
+  // Status
+  status                String    @default("SCHEDULED")  // SCHEDULED, RUNNING, COMPLETED, FAILED
+
+  // Resultados
+  totalRegistros        Int       @default(0)
+  totalPaginas          Int       @default(0)
+  paginasProcessadas    Int       @default(0)
+  contratosInseridos    Int       @default(0)
+
+  errorMessage          String?   @db.Text
+
+  startedAt             DateTime?
+  completedAt           DateTime?
+  createdAt             DateTime  @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("coleta_schedules")
+}

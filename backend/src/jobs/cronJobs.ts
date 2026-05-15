@@ -1,0 +1,25 @@
+import cron from 'node-cron';
+import { ColetaService } from '../services/ColetaService';
+import { logger } from '../utils/logger';
+
+export const iniciarCronJobs = (): void => {
+  const schedule = process.env.CRON_SCHEDULE || '0 3 * * *';
+
+  logger.info(`[CRON] Agendando coleta diária: ${schedule}`);
+
+  // Valida formato do cron
+  if (!cron.validate(schedule)) {
+    logger.error(`[CRON] Cron schedule inválido: ${schedule}`);
+    return;
+  }
+
+  cron.schedule(schedule, async () => {
+    logger.info('[CRON] Executando tarefa agendada...');
+    await ColetaService.executarColetaDiaria();
+  }, {
+    scheduled: true,
+    timezone: 'America/Sao_Paulo',
+  });
+
+  logger.success('[CRON] Tarefa agendada com sucesso');
+};

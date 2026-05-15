@@ -1,0 +1,13 @@
+O nome da ferramenta se chama conectacontratos e é essa a pasta que abri como nome do projeto.
+
+Tecnologias:
+
+Framework: Express, ORM: Prisma
+Linguagem: Typescript e python
+Banco: postgresql
+frontend: React + tailwind css 
+Backend: nodejs+vite
+
+Em outro arquivo estou enviando as regras da API.
+Em primeiro lugar quero uma frontend inicial com as informações da empresa, finalidade, etc. Com tudo que falamos no chat.
+Quero um menu na parte de cima da tela, as opções ainda não pensei mas uma delas é o login e a outra são os preços(ainda não defini a modalidade)

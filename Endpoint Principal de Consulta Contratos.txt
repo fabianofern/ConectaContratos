@@ -1,0 +1,69 @@
+1. Endpoint Principal de Consulta
+Diferente da API de Contratações, esta API busca registros de contratos e empenhos publicados em um determinado período
+.
+Endpoint: GET https://pncp.gov.br/api/consulta/v1/contratos
+.
+Identificador Único: Os contratos utilizam o dígito "2" no Número de Controle PNCP (ex: 12345678000190-2-000001/2024)
+.
+
+--------------------------------------------------------------------------------
+2. Filtros de Consulta (Via URL do GET)
+Estes filtros são nativos da API. Devem ser enviados na URL para que o servidor processe a busca de forma otimizada
+.
+Filtros Obrigatórios:
+dataInicial: Data inicial da publicação do contrato (Formato AAAAMMDD)
+.
+dataFinal: Data final da publicação do contrato (Formato AAAAMMDD)
+.
+pagina: Número da página para controle de paginação (Inicia em 1)
+.
+Filtros Não Obrigatórios (Opcionais Nativos):
+cnpjOrgao: CNPJ do órgão proprietário do contrato (14 dígitos)
+.
+codigoUnidadeAdministrativa: Código da unidade responsável pela execução
+.
+tamanhoPagina: Quantidade de registros por página (Mínimo 10, Máximo 500)
+.
+usuarioId: Identificador do sistema que realizou a publicação
+.
+
+--------------------------------------------------------------------------------
+3. Filtros de Aplicação (Frontend/Backend)
+Estes filtros não existem como parâmetros de busca na URL. Sua IA deve ser instruída a receber o JSON completo da API e aplicar uma lógica de filtragem manual nos dados retornados para exibi-los no seu frontend conforme a escolha do usuário
+:
+Palavra-chave: Pesquisar termos dentro do campo objetoContrato
+.
+Tipos de Contrato: Verificar o campo tipoContrato.Nome (Ex: Contrato, Empenho, Carta Contrato)
+.
+UFs (Estados): Verificar o campo unidadeOrgao.ufSigla
+.
+Municípios: Verificar os campos unidadeOrgao.codigoIbge ou municipioNome
+.
+Esferas: Verificar o campo orgaoEntidade.esferaId (F: Federal, E: Estadual, M: Municipal, D: Distrital)
+.
+Poderes: Verificar o campo orgaoEntidade.poderId (E: Executivo, L: Legislativo, J: Judiciário)
+.
+Valor do Contrato: Para ignorar valores pequenos, filtrar pelos campos valorInicial ou valorGlobal
+.
+
+--------------------------------------------------------------------------------
+4. Regras para Busca de Arquivos (Download)
+O fluxo para obter os documentos (como o PDF do contrato assinado) exige o desmembramento da string do numeroControlePNCP
+.
+Listar Documentos: GET https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/contratos/{ano}/{sequencial}/arquivos
+.
+Este serviço retorna o sequencialDocumento, necessário para o download.
+Baixar Binário: GET https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/contratos/{ano}/{sequencial}/arquivos/{sequencialDocumento}
+.
+Retorna a string binária do arquivo (Limite de 30 MB)
+.
+
+--------------------------------------------------------------------------------
+5. Dados Técnicos para a Lógica da IA
+Protocolo: REST/HTTP 1.1 com dados em formato JSON
+.
+Controle de Paginação: A IA deve monitorar os campos totalPaginas e paginasRestantes na resposta para automatizar a coleta de todas as páginas disponíveis
+.
+Tipos de Pessoa: O campo tipoPessoa identifica se o contratado é PJ (Jurídica), PF (Física) ou PE (Estrangeira)
+.
+

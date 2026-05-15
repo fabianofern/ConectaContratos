@@ -1,0 +1,45 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { requestLogger } from './middleware/requestLogger';
+import { errorHandler } from './middleware/errorHandler';
+import contractRoutes from './routes/contractRoutes';
+import fileRoutes from './routes/fileRoutes';
+import authRoutes from './routes/authRoutes';
+import coletaRoutes from './routes/coletaRoutes';
+import keywordRoutes from './routes/keywordRoutes';
+import smartSearchRoutes from './routes/smartSearchRoutes';
+
+
+const app = express();
+
+// Middlewares globais
+app.use(helmet());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' 
+    ? ['https://conectacontratos.com.br'] 
+    : ['http://localhost:5173'],
+  credentials: true,
+}));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(requestLogger);
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Rotas da API
+app.use('/api/contracts', contractRoutes);
+app.use('/api/files', fileRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/coleta', coletaRoutes);
+app.use('/api/keywords', keywordRoutes);
+app.use('/api/search', smartSearchRoutes);
+
+
+// Handler de erro global (sempre último)
+app.use(errorHandler);
+
+export default app;
