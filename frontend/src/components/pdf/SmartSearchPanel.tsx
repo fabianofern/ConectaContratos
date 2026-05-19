@@ -247,54 +247,35 @@ export const SmartSearchPanel = () => {
                   <div className="mt-6 pt-6 border-t border-slate-100 space-y-4">
                     <div className="flex items-center gap-2">
                       <div className="w-1 h-4 bg-primary rounded-full" />
-                      <h5 className="text-xs font-black text-slate-900 uppercase tracking-widest">Termos Detectados</h5>
+                      <h5 className="text-xs font-black text-slate-900 uppercase tracking-widest">Ocorrências Encontradas</h5>
                     </div>
                     
-                    <div className="grid gap-4">
-                      {res.produtosDetectados.map(prod => (
-                        <div key={prod.palavraChave} className="bg-slate-50/50 rounded-2xl p-4 border border-slate-100">
-                          <div className="flex items-center gap-2 mb-3">
-                            <span className="text-sm font-black text-slate-900">{prod.palavraChave}</span>
-                            <span className="text-[10px] font-bold bg-white border border-slate-200 px-2 py-0.5 rounded-full text-slate-500 uppercase">
-                              {prod.termosEncontrados.length} ocorrências
+                    <div className="flex flex-wrap gap-3">
+                      {res.produtosDetectados.flatMap(prod => 
+                        prod.termosEncontrados.map((termo, idx) => (
+                          <div 
+                            key={`${prod.palavraChave}-${idx}`} 
+                            className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 pl-2 pr-3 py-1.5 rounded-xl shadow-sm hover:border-primary/30 transition-colors group"
+                          >
+                            <span className="text-[11px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                              {termo.termo}
                             </span>
+                            
+                            <div className="flex items-center gap-1.5 border-l border-slate-200 pl-2">
+                              <span className="text-[10px] font-bold text-slate-500 uppercase">Pág. {termo.pagina}</span>
+                              <a 
+                                href={`/api/files/contracts/${res.contractId}/view/${termo.arquivo}`} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="p-1 hover:bg-primary/10 rounded-full transition-all hover:scale-110"
+                                title="Abrir PDF nesta página"
+                              >
+                                <FileText className="w-3.5 h-3.5 text-primary" />
+                              </a>
+                            </div>
                           </div>
-                          
-                          <div className="grid gap-3">
-                            {prod.termosEncontrados.slice(0, 3).map((termo, idx) => (
-                              <div key={idx} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm group/term">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="text-xs font-bold text-primary">"{termo.termo}"</span>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-[10px] font-black text-slate-400 uppercase">Pág. {termo.pagina}</span>
-                                    <a 
-                                      href={`/api/files/contracts/${res.contractId}/view/${termo.arquivo}`} 
-                                      target="_blank" 
-                                      rel="noopener noreferrer"
-                                      className="p-1 hover:bg-primary/10 rounded transition-colors"
-                                      title="Abrir PDF nesta página"
-                                    >
-                                      <FileText className="w-3 h-3 text-primary" />
-                                    </a>
-                                  </div>
-                                </div>
-                                <p className="text-[11px] text-slate-500 italic leading-relaxed line-clamp-2">
-                                  {termo.contexto}
-                                </p>
-                                <div className="mt-2 text-[9px] text-slate-300 font-medium truncate">
-                                  Arquivo: {termo.arquivo}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                          
-                          {prod.termosEncontrados.length > 3 && (
-                            <button className="mt-3 text-[10px] font-black text-primary uppercase tracking-widest hover:underline px-1">
-                              + Ver outras {prod.termosEncontrados.length - 3} ocorrências
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                        ))
+                      )}
                     </div>
                   </div>
                 </div>

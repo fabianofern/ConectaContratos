@@ -9,6 +9,7 @@ import authRoutes from './routes/authRoutes';
 import coletaRoutes from './routes/coletaRoutes';
 import keywordRoutes from './routes/keywordRoutes';
 import smartSearchRoutes from './routes/smartSearchRoutes';
+import logRoutes from './routes/logRoutes';
 
 
 const app = express();
@@ -37,6 +38,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/coleta', coletaRoutes);
 app.use('/api/keywords', keywordRoutes);
 app.use('/api/search', smartSearchRoutes);
+app.use('/api/logs', logRoutes);
 
 
 // Handler de erro global (sempre último)

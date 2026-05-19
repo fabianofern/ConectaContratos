@@ -5,6 +5,7 @@ import prisma from '../config/database';
 import { logger } from '../utils/logger';
 import path from 'path';
 import fs from 'fs/promises';
+import { LogService } from './LogService';
 
 export class ColetaService {
   /**
@@ -53,7 +54,12 @@ export class ColetaService {
     } catch (error) {
       logger.error('[CRON] Erro na coleta diária', error);
 
-      // Registra falha
+      await LogService.logError({
+        operation: 'API_FETCH',
+        error: error,
+      });
+
+      // Registra falha no schedule
       await prisma.coletaSchedule.create({
         data: {
           dataInicial: ontem,
@@ -139,12 +145,10 @@ export class ColetaService {
       } catch (error) {
         logger.error(`[CRON] Erro ao baixar PDFs do contrato ${contract.id}`, error);
 
-        await prisma.logError.create({
-          data: {
-            contractId: contract.id,
-            operation: 'PDF_DOWNLOAD',
-            errorMessage: (error as Error).message,
-          },
+        await LogService.logError({
+          operation: 'PDF_DOWNLOAD',
+          error: error,
+          contractId: contract.id
         });
       }
     }

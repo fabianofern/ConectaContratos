@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import fs from 'fs/promises';
 import path from 'path';
 import { logger } from '../utils/logger';
+import { LogService } from './LogService';
 
 export interface ExtractionResult {
   text: string;
@@ -45,6 +46,17 @@ export class DocumentService {
   private static async extractFromPdf(filePath: string): Promise<ExtractionResult> {
     const buffer = await fs.readFile(filePath);
     
+    // Validar se é realmente um PDF (assinatura %PDF-)
+    const signature = buffer.slice(0, 5).toString();
+    if (signature !== '%PDF-') {
+      // Verificar se é um HTML (muito comum quando o download falha e vem um erro 403/404 em HTML)
+      const isHtml = buffer.slice(0, 100).toString().toLowerCase().includes('<html');
+      if (isHtml) {
+        throw new Error('O arquivo não é um PDF válido (conteúdo detectado: HTML). Provavelmente houve um erro no download do portal.');
+      }
+      throw new Error(`Assinatura de PDF inválida: ${signature}`);
+    }
+
     const options = {
       pagerender: function(pageData: any) {
         return pageData.getTextContent()
@@ -63,12 +75,19 @@ export class DocumentService {
       }
     };
 
-    const data = await pdf(buffer, options);
-    return {
-      text: data.text,
-      numpages: data.numpages,
-      metadata: data.info
-    };
+    try {
+      const data = await pdf(buffer, options);
+      return {
+        text: data.text,
+        numpages: data.numpages,
+        metadata: data.info
+      };
+    } catch (err) {
+      if ((err as any).name === 'InvalidPDFException') {
+        throw new Error('Estrutura do PDF corrompida ou inválida.');
+      }
+      throw err;
+    }
   }
 
   /**

@@ -3,6 +3,7 @@ import path from 'path';
 import prisma from '../config/database';
 import { DocumentService } from './DocumentService';
 import { logger } from '../utils/logger';
+import { LogService } from './LogService';
 
 export interface SmartSearchRequest {
   buscaLivre?: string;
@@ -140,6 +141,12 @@ export class SmartSearchService {
           }
         } catch (err) {
           logger.error(`Erro processando PDF: ${filePath}`, err);
+          await LogService.logError({
+            operation: 'TEXT_EXTRACTION',
+            error: err,
+            contractId: contractId,
+            requestData: { filePath }
+          });
         }
       }
 
