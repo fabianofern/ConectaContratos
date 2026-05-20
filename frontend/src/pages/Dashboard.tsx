@@ -6,9 +6,12 @@ import { ArquivosTab } from '../components/tabs/ArquivosTab';
 import { LogTab } from '../components/tabs/LogTab';
 import { MonitoramentoTab } from '../components/tabs/MonitoramentoTab';
 import { ConfiguracoesTab } from '../components/tabs/ConfiguracoesTab';
+import { DashboardTab } from '../components/tabs/DashboardTab';
+import { OportunidadesTab } from '../components/tabs/OportunidadesTab';
+import { EmpresasClientesTab } from '../components/tabs/EmpresasClientesTab';
 
 export const Dashboard = () => {
-  const [activeTab, setActiveTab] = useState<TabId>('consulta');
+  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
 
   return (
     <div className="min-h-screen bg-bg-app">
@@ -28,6 +31,9 @@ export const Dashboard = () => {
 
         {/* Conteúdo da Aba Ativa */}
         <div className="transition-all duration-300">
+          {activeTab === 'dashboard' && <DashboardTab />}
+          {activeTab === 'oportunidades' && <OportunidadesTab />}
+          {activeTab === 'empresas_clientes' && <EmpresasClientesTab />}
           {activeTab === 'consulta' && <ConsultaTab />}
           {activeTab === 'arquivos' && <ArquivosTab />}
           {activeTab === 'log' && <LogTab />}

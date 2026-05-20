@@ -42,6 +42,13 @@ export const authMiddleware = (
     req.userEmail = decoded.email;
     req.userPlano = decoded.plano;
 
+    // Popula req.user para compatibilidade com controllers que usam req.user.userId
+    (req as any).user = {
+      userId: decoded.userId,
+      email: decoded.email,
+      plano: decoded.plano,
+    };
+
     next();
   } catch (error) {
     logger.warn('Token inválido ou expirado', { token: token.substring(0, 10) + '...' });

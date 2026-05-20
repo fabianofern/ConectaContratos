@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Building2, Copy, FileText } from 'lucide-react';
+import { OpportunitySaveButton } from '../opportunities/OpportunitySaveButton';
 import { Keyword, SearchResult } from '../../types';
 import { keywordService, smartSearchService } from '../../services/keywordService';
 
@@ -235,13 +236,20 @@ export const SmartSearchPanel = () => {
                       </div>
                     </div>
                     
-                    <button 
-                      onClick={() => handleCopy(res)} 
-                      className="p-3 bg-slate-50 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-xl border border-slate-100 transition-all active:scale-90" 
-                      title="Copiar Dados"
-                    >
-                      <Copy className="w-5 h-5" />
-                    </button>
+                    <div className="flex flex-col gap-2">
+                      <OpportunitySaveButton 
+                        contract={res} 
+                        keywordId={selectedKeywordId} 
+                        keywords={keywords}
+                      />
+                      <button 
+                        onClick={() => handleCopy(res)} 
+                        className="p-3 bg-slate-50 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-xl border border-slate-100 transition-all active:scale-90 flex items-center justify-center gap-2" 
+                        title="Copiar Dados"
+                      >
+                        <Copy className="w-5 h-5" /> Copiar
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-6 pt-6 border-t border-slate-100 space-y-4">

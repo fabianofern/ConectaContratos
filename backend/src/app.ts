@@ -10,7 +10,11 @@ import coletaRoutes from './routes/coletaRoutes';
 import keywordRoutes from './routes/keywordRoutes';
 import smartSearchRoutes from './routes/smartSearchRoutes';
 import logRoutes from './routes/logRoutes';
-
+import opportunityRoutes from './routes/opportunityRoutes';
+import contactRoutes from './routes/contactRoutes';
+import reminderRoutes from './routes/reminderRoutes';
+import clientCompanyRoutes from './routes/clientCompanyRoutes';
+import cnpjRoutes from './routes/cnpjRoutes';
 
 const app = express();
 
@@ -39,7 +43,12 @@ app.use('/api/coleta', coletaRoutes);
 app.use('/api/keywords', keywordRoutes);
 app.use('/api/search', smartSearchRoutes);
 app.use('/api/logs', logRoutes);
-
+app.use('/api/opportunities', opportunityRoutes);
+app.use('/api/opportunities/:id/contacts', contactRoutes);
+app.use('/api/opportunities/:id/reminders', reminderRoutes);
+app.use('/api/reminders', reminderRoutes);
+app.use('/api/client-companies', clientCompanyRoutes);
+app.use('/api/cnpj', cnpjRoutes);
 
 // Handler de erro global (sempre último)
 app.use(errorHandler);

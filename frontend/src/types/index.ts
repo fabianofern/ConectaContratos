@@ -97,3 +97,70 @@ export interface SearchResult {
   objeto: string;
   produtosDetectados: ProdutoDetectado[];
 }
+
+export type OpportunityStatus = 'NOVA' | 'EM_CONTATO' | 'EM_NEGOCIACAO' | 'GANHOU' | 'PERDEU' | 'ARQUIVADA';
+export type ContactType = 'LIGACAO' | 'EMAIL' | 'VISITA' | 'WHATSAPP' | 'OUTRO';
+export type ContactResult = 'AGUARDANDO_RETORNO' | 'INTERESSADO_PROPOSTA' | 'NAO_INTERESSADO' | 'NAO_ATENDEU' | 'RECADO_DEIXADO';
+
+export interface Opportunity {
+  id: string;
+  userId: string;
+  contractId: string;
+  numeroControlePNCP: string;
+  empresa: string;
+  cnpj: string;
+  valorGlobal: number | string;
+  objeto?: string;
+  produto: string;
+  valorEstimado: number | string;
+  valorFechado?: number | string;
+  estado: OpportunityStatus;
+  dataCriacao: string;
+  dataFechamento?: string;
+  dataArquivamento?: string;
+  anotacoes?: string;
+  motivoPerda?: string;
+  comissaoNota?: string;
+  contatos?: Contact[];
+  lembretes?: Reminder[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Contact {
+  id: string;
+  opportunityId: string;
+  tipo: ContactType;
+  data: string;
+  resumo: string;
+  resultado: ContactResult;
+  proximoLembrete?: string;
+  lembreteDescricao?: string;
+  createdAt: string;
+}
+
+export interface Reminder {
+  id: string;
+  opportunityId: string;
+  dataHora: string;
+  descricao: string;
+  concluido: boolean;
+  createdAt: string;
+  opportunity?: {
+    empresa: string;
+    produto: string;
+    id: string;
+  };
+}
+
+export interface ClientCompany {
+  id: string;
+  userId: string;
+  nome: string;
+  email: string;
+  whatsapp?: string;
+  produtosInteresse: string[];
+  ativo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

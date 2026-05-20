@@ -1,0 +1,33 @@
+🤖 Applying knowledge of @[frontend-specialist] and @[backend-specialist]...
+
+O fluxo completo de Oportunidades (CRM) e o novo Dashboard estão implementados com sucesso! Cobrimos integralmente o backlog estabelecido na última sessão, desde o back-end com os testes exigidos (TDD) até os componentes front-end para interação.
+
+Resumo das Entregas
+1. Backend 🗄️
+Serviços e Regras de Negócio (src/services/):
+Criamos os serviços: ContactService, ReminderService, ClientCompanyService, CsvExportService e o DashboardService que levanta métricas agregadas.
+CNPJ Lookup: Implementamos a consulta no cnpj.ws no CnpjLookupService, aplicando a restrição "Regra de Ouro" de rate limit de 25 segundos usando uma fila de espera (se as chamadas forem muito próximas, a promise resolve apenas quando o cooldown termina).
+Controllers e Rotas (src/controllers/, src/routes/):
+Montamos todas as rotas de API aninhadas adequadamente (/api/opportunities, /api/opportunities/:id/contacts, etc.) e as integramos no app.ts mantendo as exigências de autenticação (authMiddleware).
+Testes Automatizados (TDD ✅):
+Instalamos o Vitest como framework de testes ultrarrápido compatível com o TS do projeto.
+Mockamos o @prisma/client e as chamadas de banco no arquivo OpportunityService.test.ts.
+Todos os testes rodam e garantem regras como "anti-duplicata de Oportunidades".
+2. Frontend 🎨
+Serviços de API (src/services/):
+Criamos os mapeamentos de chamadas axios: opportunityService, contactService, reminderService, dashboardService, cnpjService, e clientCompanyService.
+Integração com a Busca Inteligente:
+No SmartSearchPanel.tsx, adicionamos o botão [💾 Salvar Oportunidade]. Criamos componentes como OpportunitySaveButton.tsx (para verificar ativamente se já foi salvo) e o modal detalhado SaveOpportunityModal.tsx.
+Componentes de CRM (src/components/tabs/):
+OportunidadesTab: A tela Kanban list com os filtros mágicos (NOVA, EM CONTATO, etc.), com o botão de Exportar em CSV ativo.
+DashboardTab: O visual matador, com 4 mini-cards informativos, um funil visual dinâmico (com barra de percentual e preenchimento animado), além da listagem vertical de Lembretes (Ações do dia).
+Múltiplos Modais: ContactModal, ReminderModal e o CnpjLookupModal.
+Navegação e Estrutura Principal:
+Atualizamos a TabNavigation.tsx e injetamos o Dashboard (que virou aba default) e Oportunidades (CRM) na tela mestre Dashboard.tsx.
+Próximos Passos Sugeridos
+As peças fundamentais estão prontas. Os próximos passos naturais consistem em:
+
+Ligar o Servidor: Você pode testar subindo a aplicação rodando npm run dev na pasta backend e também na pasta frontend.
+Revisar a UI/UX: Testar como as informações visuais (pipeline e dados extraídos dos contratos) se portam na tela localmente e ajustar espaçamentos se desejado.
+Refinar Regras de Fechamento: Validar a parte em que os Lembretes Diários enviam alertas (caso deseje colocar notificação em segundo plano no futuro).
+Gostaria que eu iniciasse o servidor para conferirmos, que eu prepare o sistema de CI para os testes recém criados, ou que eu ajuste algo na parte de visualização gráfica?

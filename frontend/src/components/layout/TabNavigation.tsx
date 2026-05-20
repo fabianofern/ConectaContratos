@@ -1,6 +1,6 @@
-import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon } from 'lucide-react';
+import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2 } from 'lucide-react';
 
-export type TabId = 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes';
+export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes';
 
 interface TabNavigationProps {
   activeTab: TabId;
@@ -8,7 +8,10 @@ interface TabNavigationProps {
 }
 
 const tabs: { id: TabId; label: string; icon: LucideIcon }[] = [
-  { id: 'consulta', label: 'Consulta', icon: Search },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'oportunidades', label: 'Oportunidades (CRM)', icon: Briefcase },
+  { id: 'consulta', label: 'Busca Contratos', icon: Search },
+  { id: 'empresas_clientes', label: 'Meus Clientes', icon: Building2 },
   { id: 'arquivos', label: 'Arquivos PDFs', icon: FileText },
   { id: 'log', label: 'Log de Erros', icon: ClipboardList },
   { id: 'monitoramento', label: 'Monitoramento', icon: Activity },
