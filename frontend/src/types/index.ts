@@ -29,6 +29,9 @@ export interface Contract {
   tipoContrato: string;
   categoriaProcessoId?: number;
   files?: ContractFile[];
+  statusProcessamento: 'BRUTO' | 'PDF_BAIXADO' | 'TEXTO_EXTRAIDO' | 'CLASSIFICADO' | 'DISTRIBUIDO' | 'ERRO';
+  jsonRaw: any;
+  analisadoPorConfigs: string[];
 }
 
 export interface ContractFile {
@@ -42,6 +45,68 @@ export interface ContractFile {
   filePath?: string;
   extractedText?: string;
   createdAt: string;
+}
+
+export interface ColetaStats {
+  periodo: string;
+  total: number;
+  status: 'concluido' | 'andamento' | 'erro';
+}
+
+// ==========================================
+// AUTOMAÇÃO INTELIGENTE
+// ==========================================
+
+export interface AutomationConfig {
+  id: string;
+  userId: string;
+  clientCompanyId: string;
+  nome: string;
+  ativa: boolean;
+  horarioExecucao: string;
+  diasSemana: string[];
+  
+  filtroPalavraObjeto?: string;
+  filtroUF?: string;
+  filtroEsfera?: string;
+  filtroPoder?: string;
+  filtroValorMin?: number;
+  filtroValorMax?: number;
+  filtroCategoria?: string;
+
+  filtroBuscaLivre?: string;
+  filtroPalavrasChave: string[];
+
+  thresholdTermos: number;
+  criarSePalavraDireta: boolean;
+  maxOportunidades: number;
+  ignorarAnalisados: boolean;
+
+  ultimaExecucao?: Date | string;
+  createdAt: Date | string;
+  
+  clientCompany?: ClientCompany;
+}
+
+export interface AutomationLog {
+  id: string;
+  configId: string;
+  inicioExecucao: Date | string;
+  fimExecucao?: Date | string;
+  status: 'SUCESSO' | 'PARCIAL' | 'FALHA' | 'CANCELADO' | 'EM_ANDAMENTO';
+  
+  contratosBuscados: number;
+  contratosFiltrados: number;
+  pdfsBaixados: number;
+  pdfsAnalisados: number;
+  oportunidadesCriadas: number;
+  quaseOportunidades: number;
+  erros: number;
+  
+  detalhes?: string[];
+  mensagemErro?: string;
+  
+  config?: AutomationConfig;
 }
 
 export interface ApiResponse<T> {
@@ -109,6 +174,8 @@ export interface Opportunity {
   numeroControlePNCP: string;
   empresa: string;
   cnpj: string;
+  clientCompanyId?: string;
+  clientCompany?: ClientCompany;
   valorGlobal: number | string;
   objeto?: string;
   produto: string;
@@ -121,7 +188,9 @@ export interface Opportunity {
   anotacoes?: string;
   motivoPerda?: string;
   comissaoNota?: string;
-  contatos?: Contact[];
+  source?: string;
+  automationLogId?: string;
+  contatos: Contact[];
   lembretes?: Reminder[];
   createdAt: string;
   updatedAt: string;
@@ -160,6 +229,7 @@ export interface ClientCompany {
   email: string;
   whatsapp?: string;
   produtosInteresse: string[];
+  anotacoes?: string;
   ativo: boolean;
   createdAt: string;
   updatedAt: string;

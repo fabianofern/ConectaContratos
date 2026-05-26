@@ -31,3 +31,7 @@ Ligar o Servidor: Você pode testar subindo a aplicação rodando npm run dev na
 Revisar a UI/UX: Testar como as informações visuais (pipeline e dados extraídos dos contratos) se portam na tela localmente e ajustar espaçamentos se desejado.
 Refinar Regras de Fechamento: Validar a parte em que os Lembretes Diários enviam alertas (caso deseje colocar notificação em segundo plano no futuro).
 Gostaria que eu iniciasse o servidor para conferirmos, que eu prepare o sistema de CI para os testes recém criados, ou que eu ajuste algo na parte de visualização gráfica?
+
+
+git add . && git commit -m "Criação das oportunidades" && git push origin main
+

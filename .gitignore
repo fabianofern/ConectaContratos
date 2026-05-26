@@ -5,9 +5,10 @@ dist/
 *.log
 
 # Root Files (Docs/Guides)
-/*.md
+
 !/README.md
 /*.pdf
+/*.md
 
 # Backend
 backend/node_modules/

@@ -46,6 +46,23 @@ export class ColetaService {
         },
       });
 
+      // Registra na ColetaDiaria (meia-noite UTC)
+      const dataColeta = new Date();
+      dataColeta.setUTCHours(0, 0, 0, 0);
+      await prisma.coletaDiaria.upsert({
+        where: { data: dataColeta },
+        update: {
+          contratosColetados: stats.inseridos,
+          status: 'SUCESSO',
+          erro: null,
+        },
+        create: {
+          data: dataColeta,
+          contratosColetados: stats.inseridos,
+          status: 'SUCESSO',
+        },
+      });
+
       logger.success(`[CRON] Coleta concluída: ${stats.inseridos} contratos inseridos`);
 
       // Tentar baixar PDFs dos novos contratos
@@ -67,6 +84,22 @@ export class ColetaService {
           status: 'FAILED',
           errorMessage: (error as Error).message,
           startedAt: new Date(),
+        },
+      });
+
+      // Registra falha na ColetaDiaria (meia-noite UTC)
+      const dataColeta = new Date();
+      dataColeta.setUTCHours(0, 0, 0, 0);
+      await prisma.coletaDiaria.upsert({
+        where: { data: dataColeta },
+        update: {
+          status: 'FALHA',
+          erro: (error as Error).message,
+        },
+        create: {
+          data: dataColeta,
+          status: 'FALHA',
+          erro: (error as Error).message,
         },
       });
     }

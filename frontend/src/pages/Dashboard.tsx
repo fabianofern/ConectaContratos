@@ -9,6 +9,7 @@ import { ConfiguracoesTab } from '../components/tabs/ConfiguracoesTab';
 import { DashboardTab } from '../components/tabs/DashboardTab';
 import { OportunidadesTab } from '../components/tabs/OportunidadesTab';
 import { EmpresasClientesTab } from '../components/tabs/EmpresasClientesTab';
+import { Automacao } from './Automacao';
 
 export const Dashboard = () => {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
@@ -39,6 +40,7 @@ export const Dashboard = () => {
           {activeTab === 'log' && <LogTab />}
           {activeTab === 'monitoramento' && <MonitoramentoTab />}
           {activeTab === 'configuracoes' && <ConfiguracoesTab />}
+          {activeTab === 'automacao' && <Automacao />}
         </div>
       </main>
 

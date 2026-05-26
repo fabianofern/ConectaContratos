@@ -15,6 +15,7 @@ import contactRoutes from './routes/contactRoutes';
 import reminderRoutes from './routes/reminderRoutes';
 import clientCompanyRoutes from './routes/clientCompanyRoutes';
 import cnpjRoutes from './routes/cnpjRoutes';
+import automationRoutes from './routes/automationRoutes';
 
 const app = express();
 
@@ -49,6 +50,7 @@ app.use('/api/opportunities/:id/reminders', reminderRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/client-companies', clientCompanyRoutes);
 app.use('/api/cnpj', cnpjRoutes);
+app.use('/api/automations', automationRoutes);
 
 // Handler de erro global (sempre último)
 app.use(errorHandler);

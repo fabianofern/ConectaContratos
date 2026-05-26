@@ -1,6 +1,6 @@
-import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2 } from 'lucide-react';
+import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2, Zap } from 'lucide-react';
 
-export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes';
+export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes' | 'automacao';
 
 interface TabNavigationProps {
   activeTab: TabId;
@@ -16,6 +16,7 @@ const tabs: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: 'log', label: 'Log de Erros', icon: ClipboardList },
   { id: 'monitoramento', label: 'Monitoramento', icon: Activity },
   { id: 'configuracoes', label: 'Configurações', icon: Settings },
+  { id: 'automacao', label: 'Automação', icon: Zap },
 ];
 
 export const TabNavigation = ({ activeTab, onTabChange }: TabNavigationProps) => {

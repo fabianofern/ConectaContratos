@@ -22,6 +22,7 @@ export class OpportunityService {
     produto: string;
     valorEstimado: number;
     anotacoes?: string;
+    clientCompanyId?: string;
   }): Promise<Opportunity> {
     // Regra: Um contrato só pode ser salvo como oportunidade UMA VEZ por usuário.
     const existing = await prisma.opportunity.findFirst({
@@ -47,6 +48,7 @@ export class OpportunityService {
         produto: data.produto,
         valorEstimado: data.valorEstimado,
         anotacoes: data.anotacoes,
+        clientCompanyId: data.clientCompanyId,
         estado: OpportunityStatus.NOVA,
       },
     });
@@ -78,7 +80,8 @@ export class OpportunityService {
           where: { concluido: false },
           orderBy: { dataHora: 'asc' },
           take: 1,
-        }
+        },
+        clientCompany: true,
       },
       orderBy: [
         { dataCriacao: 'desc' }
@@ -94,7 +97,8 @@ export class OpportunityService {
       where: { id, userId },
       include: {
         contatos: { orderBy: { data: 'desc' } },
-        lembretes: { orderBy: { dataHora: 'asc' } }
+        lembretes: { orderBy: { dataHora: 'asc' } },
+        clientCompany: true,
       }
     });
   }
@@ -147,6 +151,7 @@ export class OpportunityService {
     produto?: string;
     valorEstimado?: number;
     anotacoes?: string;
+    clientCompanyId?: string;
   }): Promise<Opportunity> {
     const opportunity = await prisma.opportunity.findUnique({ where: { id } });
     if (!opportunity || opportunity.userId !== userId) {

@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { ColetaService } from '../services/ColetaService';
 import { logger } from '../utils/logger';
+import { setupAutomationCron } from './automationCron';
 
 export const iniciarCronJobs = (): void => {
   const schedule = process.env.CRON_SCHEDULE || '0 3 * * *';
@@ -20,6 +21,9 @@ export const iniciarCronJobs = (): void => {
     scheduled: true,
     timezone: 'America/Sao_Paulo',
   });
+
+  // Automação inteligente (roda a cada minuto para checar)
+  setupAutomationCron();
 
   logger.success('[CRON] Tarefa agendada com sucesso');
 };

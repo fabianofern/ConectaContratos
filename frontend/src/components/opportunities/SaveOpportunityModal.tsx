@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { X } from 'lucide-react';
-import { SearchResult, Keyword } from '../../types';
+import { useState, useEffect } from 'react';
+import { X, Loader2 } from 'lucide-react';
+import { SearchResult, Keyword, ClientCompany } from '../../types';
 import { opportunityService } from '../../services/opportunityService';
+import { clientCompanyService } from '../../services/clientCompanyService';
 
 interface Props {
   contract: SearchResult;
@@ -13,6 +14,10 @@ interface Props {
 
 export const SaveOpportunityModal = ({ contract, keywordId, keywords, onClose, onSuccess }: Props) => {
   const [loading, setLoading] = useState(false);
+  const [clients, setClients] = useState<ClientCompany[]>([]);
+  const [loadingClients, setLoadingClients] = useState(false);
+  const [clientCompanyId, setClientCompanyId] = useState('');
+  
   const selectedK = keywords.find(k => k.id === keywordId)?.nome || '';
   
   const [produto, setProduto] = useState(selectedK);
@@ -20,6 +25,21 @@ export const SaveOpportunityModal = ({ contract, keywordId, keywords, onClose, o
   const suggestedValue = (Number(contract.valorGlobal) * 0.01).toFixed(2);
   const [valorEstimado, setValorEstimado] = useState(suggestedValue);
   const [anotacoes, setAnotacoes] = useState('');
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      setLoadingClients(true);
+      try {
+        const data = await clientCompanyService.list({ status: 'ativo' });
+        setClients(data);
+      } catch (error) {
+        console.error('Erro ao carregar clientes', error);
+      } finally {
+        setLoadingClients(false);
+      }
+    };
+    fetchClients();
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +54,8 @@ export const SaveOpportunityModal = ({ contract, keywordId, keywords, onClose, o
         objeto: contract.objeto,
         produto,
         valorEstimado: Number(valorEstimado),
-        anotacoes
+        anotacoes,
+        clientCompanyId: clientCompanyId || undefined
       });
       onSuccess();
     } catch (error: any) {
@@ -86,6 +107,24 @@ export const SaveOpportunityModal = ({ contract, keywordId, keywords, onClose, o
                 className="w-full border rounded-lg px-3 py-2 outline-none focus:border-primary"
               />
               <p className="text-xs text-slate-500 mt-1">Sugestão automática: 1% do valor do contrato.</p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Vincular a cliente (Opcional)</label>
+              <div className="relative">
+                <select 
+                  value={clientCompanyId} 
+                  onChange={e => setClientCompanyId(e.target.value)} 
+                  className="w-full border rounded-lg px-3 py-2 outline-none focus:border-primary appearance-none bg-white"
+                  disabled={loadingClients}
+                >
+                  <option value="">Selecione um cliente (opcional)</option>
+                  {clients.map(c => (
+                    <option key={c.id} value={c.id}>{c.nome}</option>
+                  ))}
+                </select>
+                {loadingClients && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-slate-400" />}
+              </div>
             </div>
 
             <div>

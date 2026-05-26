@@ -56,6 +56,11 @@ export const OpportunityCard = ({ opportunity, onUpdate }: Props) => {
             <div className="flex items-center gap-2 mb-1">
               <Building2 className="w-4 h-4 text-slate-400" />
               <h3 className="text-lg font-bold text-slate-800 leading-tight">{opportunity.empresa}</h3>
+              {opportunity.clientCompany && (
+                <span className="ml-2 px-2 py-1 bg-primary/10 text-primary text-xs font-bold rounded-lg border border-primary/20 flex items-center gap-1">
+                  🏷️ {opportunity.clientCompany.nome}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 text-sm text-slate-500">
               <span className="font-medium">CNPJ: {opportunity.cnpj}</span>

@@ -107,11 +107,12 @@ model User {
   updatedAt   DateTime        @updatedAt
 
   // Relacionamentos
-  interesses      UserInterest[]
-  notificacoes    Notification[]
-  logsErro        LogError[]
-  opportunities   Opportunity[]
-  clientCompanies ClientCompany[]
+  interesses       UserInterest[]
+  notificacoes     Notification[]
+  logsErro         LogError[]
+  opportunities    Opportunity[]
+  clientCompanies  ClientCompany[]
+  AutomationConfig AutomationConfig[]
 
   @@map("users")
 }
@@ -171,6 +172,7 @@ model Contract {
   // Processamento interno
   statusProcessamento StatusProcessamento @default(BRUTO)
   jsonRaw             Json // JSON completo da API PNCP
+  analisadoPorConfigs String[]            @default([]) // Array de AutomationConfig IDs
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -361,9 +363,10 @@ model ColetaSchedule {
 }
 
 model Opportunity {
-  id         String @id @default(uuid())
-  userId     String
-  contractId String
+  id              String  @id @default(uuid())
+  userId          String
+  contractId      String
+  clientCompanyId String?
 
   // Dados do contrato (snapshot no momento da criação)
   numeroControlePNCP String
@@ -388,11 +391,16 @@ model Opportunity {
   motivoPerda  String?
   comissaoNota String?
 
+  source          String         @default("MANUAL") // "MANUAL" ou "AUTOMACAO"
+  automationLogId String?
+  automationLog   AutomationLog? @relation(fields: [automationLogId], references: [id])
+
   // Relacionamentos
-  user      User       @relation(fields: [userId], references: [id])
-  contract  Contract   @relation(fields: [contractId], references: [id])
-  contatos  Contact[]
-  lembretes Reminder[]
+  user          User           @relation(fields: [userId], references: [id])
+  contract      Contract       @relation(fields: [contractId], references: [id])
+  clientCompany ClientCompany? @relation(fields: [clientCompanyId], references: [id])
+  contatos      Contact[]
+  lembretes     Reminder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -448,13 +456,121 @@ model ClientCompany {
   email             String
   whatsapp          String?
   produtosInteresse String[] // Array de IDs ou nomes de Palavras-Chave
+  anotacoes         String?
   ativo             Boolean  @default(true)
 
-  user User @relation(fields: [userId], references: [id])
+  // Relacionamentos
+  user              User               @relation(fields: [userId], references: [id])
+  opportunities     Opportunity[]
+  automationConfigs AutomationConfig[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([userId, nome]) // Nome único por usuário
   @@index([userId, ativo])
   @@map("client_companies")
+}
+
+model AutomationConfig {
+  id              String @id @default(uuid())
+  userId          String
+  clientCompanyId String
+
+  // Identificação
+  nome  String
+  ativa Boolean @default(true)
+
+  // Agendamento
+  horarioExecucao String // "03:00", "06:00", etc.
+  diasSemana      String[] // ["SEG", "TER", "QUA", "QUI", "SEX"]
+
+  // FASE 1 — FILTRO NO BANCO (única fase de filtro)
+  filtroPalavraObjeto String?
+  filtroUF            String?
+  filtroEsfera        String?
+  filtroPoder         String?
+  filtroValorMin      Decimal? @db.Decimal(15, 2)
+  filtroValorMax      Decimal? @db.Decimal(15, 2)
+  filtroCategoria     String?
+
+  // FASE 2 — ANÁLISE DE PDFs
+  filtroBuscaLivre    String?
+  filtroPalavrasChave String[] // IDs das Palavras-Chave
+
+  // Threshold
+  thresholdTermos      Int     @default(3) // Padrão: 3
+  criarSePalavraDireta Boolean @default(true)
+
+  // Limites
+  maxOportunidades  Int     @default(20)
+  ignorarAnalisados Boolean @default(true)
+
+  // Metadados
+  ultimaExecucao DateTime?
+
+  // Relacionamentos
+  user          User            @relation(fields: [userId], references: [id])
+  clientCompany ClientCompany   @relation(fields: [clientCompanyId], references: [id])
+  logs          AutomationLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, nome]) // Nome único por usuário
+  @@index([userId, ativa])
+  @@index([clientCompanyId])
+  @@map("automation_configs")
+}
+
+model AutomationLog {
+  id       String @id @default(uuid())
+  configId String
+
+  // Timestamps
+  inicioExecucao DateTime
+  fimExecucao    DateTime?
+
+  // Status
+  status String // "SUCESSO", "PARCIAL", "FALHA", "CANCELADO"
+
+  // Contadores
+  contratosBuscados    Int @default(0)
+  contratosFiltrados   Int @default(0)
+  pdfsBaixados         Int @default(0)
+  pdfsAnalisados       Int @default(0)
+  oportunidadesCriadas Int @default(0)
+  quaseOportunidades   Int @default(0) // Não atingiram threshold
+  erros                Int @default(0)
+
+  // Detalhes
+  detalhes     Json? // Array de objetos com: contrato, palavra, termos, pagina, etc.
+  mensagemErro String?
+
+  // Relacionamento com ColetaDiaria
+  coletaDiariaId String?
+  coletaDiaria   ColetaDiaria? @relation(fields: [coletaDiariaId], references: [id])
+
+  // Relacionamentos
+  config        AutomationConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  opportunities Opportunity[]
+
+  createdAt DateTime @default(now())
+
+  @@index([configId, inicioExecucao])
+  @@index([status])
+  @@map("automation_logs")
+}
+
+model ColetaDiaria {
+  id                 String          @id @default(uuid())
+  data               DateTime        @unique  // Data da coleta (sem hora)
+  contratosColetados Int             @default(0)
+  status             String          // "SUCESSO", "PARCIAL", "FALHA"
+  erro               String?
+  createdAt          DateTime        @default(now())
+  logs               AutomationLog[]
+
+  @@index([data])
+  @@map("coleta_diaria")
 }
