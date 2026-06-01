@@ -71,6 +71,33 @@ export class ColetaService {
     } catch (error) {
       logger.error('[CRON] Erro na coleta diária', error);
 
+      // Gatilho de notificação automática por e-mail de erro na coleta
+      try {
+        const configs = await prisma.messageConfig.findMany({
+          where: { emailActive: true }
+        });
+        for (const config of configs) {
+          const events = config.autoEvents as any;
+          if (events && events.erroColeta) {
+            const user = await prisma.user.findUnique({ where: { id: config.userId } });
+            if (user && user.email) {
+              const { messageQueueService } = require('./MessageQueueService');
+              const template = `Olá, Administrador!<br><br>Ocorreu um erro crítico durante a execução da coleta diária no sistema ConectaContratos.<br><br><strong>Detalhes do erro:</strong><br>${(error as Error).message}<br><br>Por favor, verifique os logs do servidor para obter mais informações.`;
+              await messageQueueService.addToQueue({
+                userId: config.userId,
+                canal: 'EMAIL',
+                tipo: 'AUTOMATICO',
+                destinatario: user.email,
+                assunto: `Erro Crítico na Coleta Diária - ConectaContratos`,
+                conteudo: template,
+              });
+            }
+          }
+        }
+      } catch (errTrigger: any) {
+        logger.error('[CRON] Erro ao tentar enviar e-mail de alerta de erro de coleta', errTrigger);
+      }
+
       await LogService.logError({
         operation: 'API_FETCH',
         error: error,

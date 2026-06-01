@@ -71,7 +71,9 @@ export const ContractTable = ({
                 />
               </th>
               <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider">Controle PNCP</th>
+              <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider">Órgão</th>
               <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider">Fornecedor</th>
+              <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider">Local</th>
               <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider">Objeto do Contrato</th>
               <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider text-right">Valor Global</th>
               <th className="px-6 py-4 text-xs font-bold text-text-muted uppercase tracking-wider">Vigência</th>
@@ -87,16 +89,22 @@ export const ContractTable = ({
               >
                 <td className="px-6 py-4">
                   <input
-                    type="checkbox"
-                    checked={selectedContracts.has(contract.id)}
-                    onChange={() => onToggleSelection(contract.id)}
-                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary accent-primary cursor-pointer"
+                     type="checkbox"
+                     checked={selectedContracts.has(contract.id)}
+                     onChange={() => onToggleSelection(contract.id)}
+                     className="w-4 h-4 rounded border-border text-primary focus:ring-primary accent-primary cursor-pointer"
                   />
                 </td>
                 <td className="px-6 py-4">
                   <div className="text-xs font-mono font-bold text-text-muted group-hover:text-primary transition-colors">
                     {contract.numeroControlePNCP}
                   </div>
+                </td>
+                <td className="px-6 py-4">
+                  <div className="text-sm font-bold text-text-main leading-tight truncate max-w-[200px]" title={contract.orgaoRazaoSocial}>
+                    {contract.orgaoRazaoSocial}
+                  </div>
+                  <div className="text-[10px] text-text-muted mt-0.5 font-mono">CNPJ: {contract.orgaoCnpj}</div>
                 </td>
                 <td className="px-6 py-4">
                   <div className="text-sm font-bold text-text-main leading-tight">
@@ -111,6 +119,11 @@ export const ContractTable = ({
                     }`}>
                       {contract.tipoPessoa}
                     </span>
+                  </div>
+                </td>
+                <td className="px-6 py-4">
+                  <div className="text-sm font-semibold text-text-muted">
+                    {contract.unidadeMunicipio ? `${contract.unidadeMunicipio} / ${contract.unidadeUf}` : contract.unidadeUf || 'Federal'}
                   </div>
                 </td>
                 <td className="px-6 py-4">

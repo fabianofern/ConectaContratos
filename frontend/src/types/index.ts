@@ -6,7 +6,23 @@ export interface User {
   plano: 'GRATUITO' | 'PRO' | 'ENTERPRISE';
   ativo: boolean;
   createdAt: string;
+  forcePasswordChange?: boolean;
+  role?: 'ADMIN' | 'MEMBRO' | 'VISITANTE';
+  status?: 'PENDENTE' | 'ATIVO' | 'INATIVO' | 'EXCLUIDO';
 }
+
+export type Permission =
+  | 'BUSCAR_CONTRATOS'
+  | 'SALVAR_OPORTUNIDADES'
+  | 'GERENCIAR_CLIENTES'
+  | 'CONFIGURAR_AUTOMACAO'
+  | 'VER_LOG_ERROS'
+  | 'VER_MONITORAMENTO'
+  | 'CONFIGURAR_PALAVRAS_CHAVE'
+  | 'GERENCIAR_EQUIPE';
+
+export type MemberStatus = 'PENDENTE' | 'ATIVO' | 'INATIVO' | 'EXCLUIDO';
+export type MemberRole = 'ADMIN' | 'MEMBRO' | 'VISITANTE';
 
 export interface Contract {
   id: string;

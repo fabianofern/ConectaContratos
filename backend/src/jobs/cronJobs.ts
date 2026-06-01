@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { ColetaService } from '../services/ColetaService';
 import { logger } from '../utils/logger';
 import { setupAutomationCron } from './automationCron';
+import { messageQueueService } from '../services/MessageQueueService';
 
 export const iniciarCronJobs = (): void => {
   const schedule = process.env.CRON_SCHEDULE || '0 3 * * *';
@@ -24,6 +25,15 @@ export const iniciarCronJobs = (): void => {
 
   // Automação inteligente (roda a cada minuto para checar)
   setupAutomationCron();
+
+  // Processador de fila de mensagens (roda a cada 30 segundos)
+  cron.schedule('*/30 * * * * *', async () => {
+    try {
+      await messageQueueService.processQueue();
+    } catch (error) {
+      logger.error('[CRON] Erro ao processar fila de mensagens:', error);
+    }
+  });
 
   logger.success('[CRON] Tarefa agendada com sucesso');
 };

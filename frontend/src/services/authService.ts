@@ -6,6 +6,8 @@ export interface User {
   email: string;
   plano: string;
   leadsPorDia?: number;
+  forcePasswordChange?: boolean;
+  role?: 'ADMIN' | 'MEMBRO' | 'VISITANTE';
 }
 
 export interface AuthResponse {
@@ -13,6 +15,8 @@ export interface AuthResponse {
   data?: {
     user: User;
     token: string;
+    permissions?: Record<string, boolean>;
+    visibleTabs?: string[];
   };
   error?: {
     message: string;
@@ -59,6 +63,8 @@ export const authService = {
   logout: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    localStorage.removeItem('permissions');
+    localStorage.removeItem('visibleTabs');
     window.location.href = '/login';
   },
 
@@ -87,6 +93,18 @@ export const authService = {
         error: {
           message: error.response?.data?.error || 'Erro ao buscar dados do usuário',
         },
+      };
+    }
+  },
+
+  async changePasswordRequired(newPassword: string): Promise<{ success: boolean; message?: string; error?: string }> {
+    try {
+      const response = await api.post('/auth/change-password-required', { newPassword });
+      return response.data;
+    } catch (error: any) {
+      return {
+        success: false,
+        error: error.response?.data?.error || 'Erro ao alterar senha',
       };
     }
   },

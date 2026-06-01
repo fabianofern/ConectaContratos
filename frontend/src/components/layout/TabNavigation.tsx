@@ -1,25 +1,35 @@
-import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2, Zap } from 'lucide-react';
+import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2, Zap, Users, MessageSquare } from 'lucide-react';
+import { usePermissions } from '../../hooks/usePermissions';
 
-export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes' | 'automacao';
+export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes' | 'automacao' | 'mensagens' | 'equipe';
 
 interface TabNavigationProps {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
 }
 
-const tabs: { id: TabId; label: string; icon: LucideIcon }[] = [
+const allTabs: { id: TabId; label: string; icon: LucideIcon; permission?: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'oportunidades', label: 'Oportunidades (CRM)', icon: Briefcase },
-  { id: 'consulta', label: 'Busca Contratos', icon: Search },
-  { id: 'empresas_clientes', label: 'Meus Clientes', icon: Building2 },
+  { id: 'oportunidades', label: 'Oportunidades (CRM)', icon: Briefcase, permission: 'SALVAR_OPORTUNIDADES' },
+  { id: 'consulta', label: 'Busca Contratos', icon: Search, permission: 'BUSCAR_CONTRATOS' },
+  { id: 'empresas_clientes', label: 'Meus Clientes', icon: Building2, permission: 'GERENCIAR_CLIENTES' },
   { id: 'arquivos', label: 'Arquivos PDFs', icon: FileText },
-  { id: 'log', label: 'Log de Erros', icon: ClipboardList },
-  { id: 'monitoramento', label: 'Monitoramento', icon: Activity },
-  { id: 'configuracoes', label: 'Configurações', icon: Settings },
-  { id: 'automacao', label: 'Automação', icon: Zap },
+  { id: 'log', label: 'Log de Erros', icon: ClipboardList, permission: 'VER_LOG_ERROS' },
+  { id: 'monitoramento', label: 'Monitoramento', icon: Activity, permission: 'VER_MONITORAMENTO' },
+  { id: 'configuracoes', label: 'Configurações', icon: Settings, permission: 'CONFIGURAR_PALAVRAS_CHAVE' },
+  { id: 'automacao', label: 'Automação', icon: Zap, permission: 'CONFIGURAR_AUTOMACAO' },
+  { id: 'mensagens', label: 'Mensagens', icon: MessageSquare, permission: 'CONFIGURAR_AUTOMACAO' },
+  { id: 'equipe', label: 'Equipe', icon: Users, permission: 'GERENCIAR_EQUIPE' },
 ];
 
 export const TabNavigation = ({ activeTab, onTabChange }: TabNavigationProps) => {
+  const { visibleTabs } = usePermissions();
+
+  const tabs = allTabs.filter(tab => {
+    if (!tab.permission) return true;
+    return visibleTabs.includes(tab.id);
+  });
+
   return (
     <div className="w-full overflow-x-auto no-scrollbar py-2">
       <nav className="inline-flex p-1.5 bg-slate-100/50 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-inner min-w-full md:min-w-0">

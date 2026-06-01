@@ -10,9 +10,18 @@ import { DashboardTab } from '../components/tabs/DashboardTab';
 import { OportunidadesTab } from '../components/tabs/OportunidadesTab';
 import { EmpresasClientesTab } from '../components/tabs/EmpresasClientesTab';
 import { Automacao } from './Automacao';
+import { Mensagens } from './Mensagens';
+import { Equipe } from './Equipe';
+import { useAuth } from '../contexts/AuthContext';
+import { ForcePasswordChangeModal } from '../components/auth/ForcePasswordChangeModal';
 
 export const Dashboard = () => {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const { user } = useAuth();
+
+  if (user?.forcePasswordChange) {
+    return <ForcePasswordChangeModal />;
+  }
 
   return (
     <div className="min-h-screen bg-bg-app">
@@ -41,6 +50,8 @@ export const Dashboard = () => {
           {activeTab === 'monitoramento' && <MonitoramentoTab />}
           {activeTab === 'configuracoes' && <ConfiguracoesTab />}
           {activeTab === 'automacao' && <Automacao />}
+          {activeTab === 'mensagens' && <Mensagens />}
+          {activeTab === 'equipe' && <Equipe />}
         </div>
       </main>
 

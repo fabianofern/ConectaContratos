@@ -138,10 +138,39 @@ export class OpportunityService {
       throw new Error('Oportunidade não encontrada.');
     }
 
-    return await prisma.opportunity.update({
+    const updatedOpp = await prisma.opportunity.update({
       where: { id },
       data: updateData
     });
+
+    if (estado === OpportunityStatus.GANHOU) {
+      try {
+        const msgConfig = await prisma.messageConfig.findUnique({ where: { userId } });
+        if (msgConfig && msgConfig.autoEvents) {
+          const events = msgConfig.autoEvents as any;
+          if (events.oportunidadeGanhou && msgConfig.emailActive) {
+            const user = await prisma.user.findUnique({ where: { id: userId } });
+            if (user && user.email) {
+              const { messageQueueService } = require('./MessageQueueService');
+              const template = `Olá, Administrador!<br><br>A oportunidade do contrato <strong>${opportunity.numeroControlePNCP}</strong> (Empresa: ${opportunity.empresa}) foi marcada como <strong>GANHOU</strong> pelo usuário.<br><br>🎉 Parabéns por fechar mais um contrato!`;
+              await messageQueueService.addToQueue({
+                userId,
+                opportunityId: opportunity.id,
+                canal: 'EMAIL',
+                tipo: 'AUTOMATICO',
+                destinatario: user.email,
+                assunto: `Oportunidade Ganha - ${opportunity.empresa}`,
+                conteudo: template,
+              });
+            }
+          }
+        }
+      } catch (errTrigger: any) {
+        console.error('Erro ao enfileirar mensagem de oportunidade ganha', errTrigger);
+      }
+    }
+
+    return updatedOpp;
   }
 
   /**

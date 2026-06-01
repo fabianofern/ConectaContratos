@@ -318,7 +318,7 @@ export class AutomationExecutionService {
           }
 
           if (hasMatchForContract) {
-            await prisma.opportunity.create({
+            const createdOpp = await prisma.opportunity.create({
               data: {
                 userId,
                 contractId: contrato.id,
@@ -337,6 +337,52 @@ export class AutomationExecutionService {
               }
             });
             oportunidadesCriadas++;
+
+            // Gatilho de notificação automática de oportunidade criada
+            try {
+              const msgConfig = await prisma.messageConfig.findUnique({ where: { userId } });
+              if (msgConfig && msgConfig.autoEvents) {
+                const events = msgConfig.autoEvents as any;
+                if (events.oportunidadeCriada) {
+                  const client = await prisma.clientCompany.findUnique({
+                    where: { id: config.clientCompanyId }
+                  });
+                  
+                  if (client) {
+                    const template = `Olá! Identificamos uma oportunidade:\n\n🏢 Empresa: ${contrato.nomeRazaoSocialFornecedor}\n📋 CNPJ: ${contrato.niFornecedor}\n💰 Valor do Contrato: R$ ${contrato.valorGlobal.toString()}\n🏷️ Produto: ${bestKeyword}\n\n🔗 Buscar dados da empresa: https://publica.cnpj.ws/cnpj/${contrato.niFornecedor}`;
+                    
+                    const { messageQueueService } = require('./MessageQueueService');
+
+                    if (msgConfig.emailActive && client.email) {
+                      await messageQueueService.addToQueue({
+                        userId,
+                        opportunityId: createdOpp.id,
+                        clientCompanyId: client.id,
+                        canal: 'EMAIL',
+                        tipo: 'AUTOMATICO',
+                        destinatario: client.email,
+                        assunto: `Nova Oportunidade - ${contrato.nomeRazaoSocialFornecedor}`,
+                        conteudo: template.replace(/\n/g, '<br>'),
+                      });
+                    }
+                    
+                    if (msgConfig.whatsappActive && client.whatsapp) {
+                      await messageQueueService.addToQueue({
+                        userId,
+                        opportunityId: createdOpp.id,
+                        clientCompanyId: client.id,
+                        canal: 'WHATSAPP',
+                        tipo: 'AUTOMATICO',
+                        destinatario: client.whatsapp,
+                        conteudo: template,
+                      });
+                    }
+                  }
+                }
+              }
+            } catch (errTrigger: any) {
+              logger.error(`Erro ao disparar mensagens automáticas de oportunidade criada: ${errTrigger.message}`);
+            }
           }
 
         } catch (err: any) {

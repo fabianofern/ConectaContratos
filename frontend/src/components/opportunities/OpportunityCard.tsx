@@ -5,6 +5,7 @@ import { opportunityService } from '../../services/opportunityService';
 import { ContactModal } from './ContactModal';
 import { ReminderModal } from './ReminderModal';
 import { CnpjLookupModal } from './CnpjLookupModal';
+import { MessageButtons } from './MessageButtons';
 
 const STATUS_COLORS: Record<OpportunityStatus, string> = {
   NOVA: 'bg-blue-100 text-blue-700 border-blue-200',
@@ -84,6 +85,8 @@ export const OpportunityCard = ({ opportunity, onUpdate }: Props) => {
               <span className="font-bold text-slate-700">{formatCurrency(opportunity.valorGlobal)}</span>
             </div>
           </div>
+
+          <MessageButtons opportunity={opportunity} />
         </div>
 
         {/* Lado Direito - Ações */}

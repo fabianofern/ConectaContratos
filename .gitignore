@@ -9,6 +9,10 @@ dist/
 !/README.md
 /*.pdf
 /*.md
+/*.txt
+/*.texto
+/*.text
+
 
 # Backend
 backend/node_modules/

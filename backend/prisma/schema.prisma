@@ -67,6 +67,19 @@ enum PlanoAssinatura {
   ENTERPRISE
 }
 
+enum MemberStatus {
+  PENDENTE
+  ATIVO
+  INATIVO
+  EXCLUIDO
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBRO
+  VISITANTE
+}
+
 enum OpportunityStatus {
   NOVA
   EM_CONTATO
@@ -95,16 +108,18 @@ enum ContactResult {
 // Models
 
 model User {
-  id          String          @id @default(uuid())
-  email       String          @unique
-  password    String // Hash bcrypt
-  name        String
-  whatsapp    String? // Formato: 5511999999999
-  plano       PlanoAssinatura @default(GRATUITO)
-  ativo       Boolean         @default(true)
-  leadsPorDia Int             @default(5) // Limite baseado no plano
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id                  String          @id @default(uuid())
+  email               String          @unique
+  password            String // Hash bcrypt
+  name                String
+  whatsapp            String? // Formato: 5511999999999
+  plano               PlanoAssinatura @default(GRATUITO)
+  ativo               Boolean         @default(true)
+  leadsPorDia         Int             @default(5) // Limite baseado no plano
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  forcePasswordChange Boolean         @default(false)
+  passwordExpiresAt   DateTime?
 
   // Relacionamentos
   interesses       UserInterest[]
@@ -113,6 +128,10 @@ model User {
   opportunities    Opportunity[]
   clientCompanies  ClientCompany[]
   AutomationConfig AutomationConfig[]
+
+  role                 MemberRole            @default(MEMBRO)
+  status               MemberStatus          @default(ATIVO)
+  passwordResetRequest PasswordResetRequest?
 
   @@map("users")
 }
@@ -395,15 +414,15 @@ model Opportunity {
   automationLogId String?
   automationLog   AutomationLog? @relation(fields: [automationLogId], references: [id])
 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relacionamentos
   user          User           @relation(fields: [userId], references: [id])
   contract      Contract       @relation(fields: [contractId], references: [id])
   clientCompany ClientCompany? @relation(fields: [clientCompanyId], references: [id])
   contatos      Contact[]
   lembretes     Reminder[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@index([userId, estado])
   @@index([contractId, userId])
@@ -459,13 +478,13 @@ model ClientCompany {
   anotacoes         String?
   ativo             Boolean  @default(true)
 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relacionamentos
   user              User               @relation(fields: [userId], references: [id])
   opportunities     Opportunity[]
   automationConfigs AutomationConfig[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@unique([userId, nome]) // Nome único por usuário
   @@index([userId, ativo])
@@ -509,13 +528,13 @@ model AutomationConfig {
   // Metadados
   ultimaExecucao DateTime?
 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relacionamentos
   user          User            @relation(fields: [userId], references: [id])
   clientCompany ClientCompany   @relation(fields: [clientCompanyId], references: [id])
   logs          AutomationLog[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@unique([userId, nome]) // Nome único por usuário
   @@index([userId, ativa])
@@ -562,15 +581,94 @@ model AutomationLog {
   @@map("automation_logs")
 }
 
+model RolePermission {
+  id         String     @id @default(uuid())
+  role       MemberRole @unique
+  permissoes Json       @default("[]") // JSON array of permission strings
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@map("role_permissions")
+}
+
+model PasswordResetRequest {
+  id        String    @id @default(uuid())
+  userId    String    @unique
+  token     String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_requests")
+}
+
 model ColetaDiaria {
   id                 String          @id @default(uuid())
-  data               DateTime        @unique  // Data da coleta (sem hora)
+  data               DateTime        @unique // Data da coleta (sem hora)
   contratosColetados Int             @default(0)
-  status             String          // "SUCESSO", "PARCIAL", "FALHA"
+  status             String // "SUCESSO", "PARCIAL", "FALHA"
   erro               String?
   createdAt          DateTime        @default(now())
   logs               AutomationLog[]
 
   @@index([data])
   @@map("coleta_diaria")
+}
+
+model MessageConfig {
+  id     String @id @default(uuid())
+  userId String // ou groupId no futuro
+
+  // E-mail
+  emailApiKey String?
+  emailFrom   String?
+  emailName   String?
+  emailActive Boolean @default(false)
+
+  // WhatsApp
+  whatsappUrl            String? @default("http://localhost:8080")
+  whatsappApiKey         String?
+  whatsappInstanceName   String?
+  whatsappInstanceStatus String? @default("DISCONNECTED")
+  whatsappNumber         String?
+  whatsappActive         Boolean @default(false)
+
+  // Eventos automáticos (JSON)
+  autoEvents Json? @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  logs MessageLog[]
+
+  @@unique([userId])
+  @@map("message_configs")
+}
+
+model MessageLog {
+  id       String @id @default(uuid())
+  configId String
+
+  opportunityId   String?
+  clientCompanyId String?
+
+  canal String // "EMAIL" | "WHATSAPP"
+  tipo  String // "MANUAL" | "AUTOMATICO"
+
+  destinatario String
+  assunto      String?
+  conteudo     String  @db.Text
+
+  status String  @default("PENDENTE") // PENDENTE | ENVIADO | ERRO
+  erro   String?
+
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  config MessageConfig @relation(fields: [configId], references: [id])
+
+  @@index([configId, createdAt])
+  @@index([status])
+  @@map("message_logs")
 }
