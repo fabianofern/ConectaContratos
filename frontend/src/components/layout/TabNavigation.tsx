@@ -1,7 +1,7 @@
-import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2, Zap, Users, MessageSquare } from 'lucide-react';
+import { Search, FileText, ClipboardList, Activity, Settings, LucideIcon, LayoutDashboard, Briefcase, Building2, Zap, Users, MessageSquare, Clock } from 'lucide-react';
 import { usePermissions } from '../../hooks/usePermissions';
 
-export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes' | 'automacao' | 'mensagens' | 'equipe';
+export type TabId = 'dashboard' | 'oportunidades' | 'empresas_clientes' | 'consulta' | 'arquivos' | 'log' | 'monitoramento' | 'configuracoes' | 'automacao' | 'mensagens' | 'equipe' | 'jobs';
 
 interface TabNavigationProps {
   activeTab: TabId;
@@ -20,6 +20,7 @@ const allTabs: { id: TabId; label: string; icon: LucideIcon; permission?: string
   { id: 'automacao', label: 'Automação', icon: Zap, permission: 'CONFIGURAR_AUTOMACAO' },
   { id: 'mensagens', label: 'Mensagens', icon: MessageSquare, permission: 'CONFIGURAR_AUTOMACAO' },
   { id: 'equipe', label: 'Equipe', icon: Users, permission: 'GERENCIAR_EQUIPE' },
+  { id: 'jobs', label: 'Jobs', icon: Clock, permission: 'VER_JOBS' },
 ];
 
 export const TabNavigation = ({ activeTab, onTabChange }: TabNavigationProps) => {

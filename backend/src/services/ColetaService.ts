@@ -22,9 +22,10 @@ export class ColetaService {
 
     logger.info(`[CRON] Iniciando coleta diária: ${dataInicial}`);
 
+    let schedule: any = null;
     try {
       // Registra início da coleta
-      const schedule = await prisma.coletaSchedule.create({
+      schedule = await prisma.coletaSchedule.create({
         data: {
           dataInicial: ontem,
           dataFinal: ontem,
@@ -35,6 +36,36 @@ export class ColetaService {
 
       // Executa importação
       const stats = await ContractImportService.importarContratos(dataInicial, dataFinal);
+
+      // Verificação de cancelamento pelo usuário
+      if (ContractImportService.getIsCancelled()) {
+        await prisma.coletaSchedule.update({
+          where: { id: schedule.id },
+          data: {
+            status: 'FAILED',
+            errorMessage: 'Cancelado pelo usuário',
+            completedAt: new Date(),
+          },
+        });
+
+        const dataColeta = new Date();
+        dataColeta.setUTCHours(0, 0, 0, 0);
+        await prisma.coletaDiaria.upsert({
+          where: { data: dataColeta },
+          update: {
+            status: 'FALHA',
+            erro: 'Cancelado pelo usuário',
+          },
+          create: {
+            data: dataColeta,
+            status: 'FALHA',
+            erro: 'Cancelado pelo usuário',
+          },
+        });
+
+        logger.warn(`[CRON] Coleta cancelada pelo usuário. ${stats.inseridos} contratos inseridos.`);
+        return;
+      }
 
       // Atualiza status
       await prisma.coletaSchedule.update({
@@ -103,16 +134,28 @@ export class ColetaService {
         error: error,
       });
 
-      // Registra falha no schedule
-      await prisma.coletaSchedule.create({
-        data: {
-          dataInicial: ontem,
-          dataFinal: ontem,
-          status: 'FAILED',
-          errorMessage: (error as Error).message,
-          startedAt: new Date(),
-        },
-      });
+      // Atualiza o schedule original com a falha
+      if (schedule) {
+        await prisma.coletaSchedule.update({
+          where: { id: schedule.id },
+          data: {
+            status: 'FAILED',
+            errorMessage: (error as Error).message,
+            completedAt: new Date(),
+          },
+        });
+      } else {
+        await prisma.coletaSchedule.create({
+          data: {
+            dataInicial: ontem,
+            dataFinal: ontem,
+            status: 'FAILED',
+            errorMessage: (error as Error).message,
+            startedAt: new Date(),
+            completedAt: new Date(),
+          },
+        });
+      }
 
       // Registra falha na ColetaDiaria (meia-noite UTC)
       const dataColeta = new Date();
@@ -149,68 +192,130 @@ export class ColetaService {
     logger.info(`[CRON] ${contratosSemArquivos.length} contratos sem arquivos para processar nesta rodada`);
 
     for (const contract of contratosSemArquivos) {
-      try {
-        const pncpFiles = await PncpService.buscarArquivosDoContrato(contract.numeroControlePNCP);
-        
-        for (const pFile of pncpFiles) {
-          // Usa .toString() para evitar erro de tipo com o Prisma
-          const sequencialStr = pFile.sequencialDocumento.toString();
+      if (ContractImportService.getIsCancelled()) {
+        logger.warn('[CRON] Cancelamento detectado. Interrompendo download de PDFs.');
+        break;
+      }
+      await this.baixarPdfsDeContrato(contract);
+      // Delay para respeitar rate limit
+      await this.delay(2000);
+    }
+  }
 
-          let dbFile = await prisma.contractFile.findFirst({
-            where: { contractId: contract.id, sequencialDocumento: sequencialStr }
-          });
+  /**
+   * Baixa PDFs de um contrato específico
+   */
+  static async baixarPdfsDeContrato(contract: { id: string; numeroControlePNCP: string }): Promise<void> {
+    try {
+      const pncpFiles = await PncpService.buscarArquivosDoContrato(contract.numeroControlePNCP);
+      
+      for (const pFile of pncpFiles) {
+        // Usa .toString() para evitar erro de tipo com o Prisma
+        const sequencialStr = pFile.sequencialDocumento.toString();
 
-          if (!dbFile) {
-            dbFile = await prisma.contractFile.create({
-              data: {
-                contractId: contract.id,
-                sequencialDocumento: sequencialStr,
-                titulo: pFile.titulo,
-                tipoDocumento: pFile.tipoDocumentoNome,
-                url: pFile.url,
-              }
-            });
-          }
+        let dbFile = await prisma.contractFile.findFirst({
+          where: { contractId: contract.id, sequencialDocumento: sequencialStr }
+        });
 
-          if (dbFile.downloaded && dbFile.filePath) continue;
-
-          // Baixar o binário
-          const buffer = await PncpService.baixarArquivo(contract.numeroControlePNCP, sequencialStr, dbFile.url || undefined);
-          
-          const filename = `${sequencialStr}_${dbFile.titulo.replace(/[/\\?%*:|"<>]/g, '_')}.pdf`;
-          const filePath = PdfService.getContractDownloadPath(contract.id, filename);
-          
-          const contractDir = path.dirname(filePath);
-          await fs.mkdir(contractDir, { recursive: true });
-          
-          await fs.writeFile(filePath, buffer);
-
-          await prisma.contractFile.update({
-            where: { id: dbFile.id },
+        if (!dbFile) {
+          dbFile = await prisma.contractFile.create({
             data: {
-              downloaded: true,
-              filePath: filePath,
-              fileSize: buffer.length,
+              contractId: contract.id,
+              sequencialDocumento: sequencialStr,
+              titulo: pFile.titulo,
+              tipoDocumento: pFile.tipoDocumentoNome,
+              url: pFile.url,
             }
           });
         }
 
-        await prisma.contract.update({
-          where: { id: contract.id },
-          data: { statusProcessamento: 'PDF_BAIXADO' },
-        });
+        if (dbFile.downloaded && dbFile.filePath) continue;
 
-        // Delay para respeitar rate limit
-        await this.delay(2000);
-      } catch (error) {
-        logger.error(`[CRON] Erro ao baixar PDFs do contrato ${contract.id}`, error);
+        // Baixar o binário
+        const buffer = await PncpService.baixarArquivo(contract.numeroControlePNCP, sequencialStr, dbFile.url || undefined);
+        
+        const filename = `${sequencialStr}_${dbFile.titulo.replace(/[/\\?%*:|"<>]/g, '_')}.pdf`;
+        const filePath = PdfService.getContractDownloadPath(contract.id, filename);
+        
+        const contractDir = path.dirname(filePath);
+        await fs.mkdir(contractDir, { recursive: true });
+        
+        await fs.writeFile(filePath, buffer);
 
-        await LogService.logError({
-          operation: 'PDF_DOWNLOAD',
-          error: error,
-          contractId: contract.id
+        await prisma.contractFile.update({
+          where: { id: dbFile.id },
+          data: {
+            downloaded: true,
+            filePath: filePath,
+            fileSize: buffer.length,
+          }
         });
       }
+
+      await prisma.contract.update({
+        where: { id: contract.id },
+        data: { statusProcessamento: 'PDF_BAIXADO' },
+      });
+    } catch (error) {
+      logger.error(`[CRON] Erro ao baixar PDFs do contrato ${contract.id}`, error);
+
+      await LogService.logError({
+        operation: 'PDF_DOWNLOAD',
+        error: error,
+        contractId: contract.id
+      });
+    }
+  }
+
+  /**
+   * Remove do banco todos os contratos cuja vigência (dataVigenciaFim) seja anterior à data atual
+   * e que não estejam vinculados a nenhuma oportunidade no CRM.
+   */
+  static async limparContratosVencidos(): Promise<{ excluidos: number }> {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    logger.info(`[Cleanup] Iniciando limpeza de contratos vencidos (vigência anterior a ${hoje.toISOString()})...`);
+
+    try {
+      // Busca contratos vencidos que NÃO possuem oportunidade vinculada
+      const contratosVencidos = await prisma.contract.findMany({
+        where: {
+          dataVigenciaFim: {
+            lt: hoje
+          },
+          Opportunity: {
+            none: {}
+          }
+        },
+        select: {
+          id: true
+        }
+      });
+
+      const totalVencidos = contratosVencidos.length;
+      logger.info(`[Cleanup] Encontrados ${totalVencidos} contratos vencidos não vinculados a oportunidades.`);
+
+      if (totalVencidos > 0) {
+        const ids = contratosVencidos.map(c => c.id);
+
+        const result = await prisma.contract.deleteMany({
+          where: {
+            id: {
+              in: ids
+            }
+          }
+        });
+
+        logger.success(`[Cleanup] Limpeza concluída: ${result.count} contratos excluídos.`);
+        return { excluidos: result.count };
+      }
+
+      logger.success('[Cleanup] Nenhum contrato vencido elegível encontrado.');
+      return { excluidos: 0 };
+    } catch (error) {
+      logger.error('[Cleanup] Erro ao limpar contratos vencidos:', error);
+      throw error;
     }
   }
 

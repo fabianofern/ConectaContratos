@@ -34,8 +34,10 @@ export const messageConfigService = {
     return response.data;
   },
 
-  getWhatsappStatus: async (): Promise<{ status: string; number?: string; qrcode?: string }> => {
-    const response = await api.get('/messages/whatsapp/status');
+  getWhatsappStatus: async (phoneNumber?: string): Promise<{ status: string; number?: string; qrcode?: string; pairingCode?: string }> => {
+    const response = await api.get('/messages/whatsapp/status', {
+      params: phoneNumber ? { number: phoneNumber } : undefined
+    });
     return response.data;
   },
 

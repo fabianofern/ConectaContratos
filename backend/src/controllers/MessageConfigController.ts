@@ -34,10 +34,13 @@ export class MessageConfigController {
         return res.json({ status: 'DISCONNECTED', message: 'Configuração incompleta' });
       }
 
+      const phoneNumber = req.query.number as string;
+
       const status = await whatsAppService.getStatus(
         config.whatsappUrl,
         config.whatsappApiKey,
-        config.whatsappInstanceName
+        config.whatsappInstanceName,
+        phoneNumber
       );
 
       res.json(status);

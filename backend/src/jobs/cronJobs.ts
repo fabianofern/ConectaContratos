@@ -23,6 +23,19 @@ export const iniciarCronJobs = (): void => {
     timezone: 'America/Sao_Paulo',
   });
 
+  // Limpeza diária de contratos vencidos (todos os dias às 04:00)
+  cron.schedule('0 4 * * *', async () => {
+    logger.info('[CRON] Executando limpeza agendada de contratos vencidos...');
+    try {
+      await ColetaService.limparContratosVencidos();
+    } catch (error) {
+      logger.error('[CRON] Erro na limpeza agendada de contratos vencidos:', error);
+    }
+  }, {
+    scheduled: true,
+    timezone: 'America/Sao_Paulo',
+  });
+
   // Automação inteligente (roda a cada minuto para checar)
   setupAutomationCron();
 

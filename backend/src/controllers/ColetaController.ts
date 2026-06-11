@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { ColetaService } from '../services/ColetaService';
+import { ContractImportService } from '../services/ContractImportService';
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
 
@@ -36,6 +37,51 @@ export class ColetaController {
     } catch (error) {
       logger.error('Erro ao listar histórico', error);
       res.status(500).json({ success: false, error: 'Erro ao listar histórico' });
+    }
+  }
+
+  /**
+   * POST /api/coleta/cancelar
+   * Cancela a coleta em execução
+   */
+  async cancelarColeta(req: Request, res: Response) {
+    try {
+      ContractImportService.cancelar();
+
+      // Atualiza qualquer coleta que esteja RUNNING para FAILED
+      const runningSchedules = await prisma.coletaSchedule.findMany({
+        where: { status: 'RUNNING' }
+      });
+
+      for (const schedule of runningSchedules) {
+        await prisma.coletaSchedule.update({
+          where: { id: schedule.id },
+          data: {
+            status: 'FAILED',
+            errorMessage: 'Cancelado pelo usuário',
+            completedAt: new Date()
+          }
+        });
+      }
+
+      res.json({ success: true, message: 'Coleta cancelada com sucesso' });
+    } catch (error) {
+      logger.error('Erro ao cancelar coleta', error);
+      res.status(500).json({ success: false, error: 'Erro ao cancelar coleta' });
+    }
+  }
+
+  /**
+   * POST /api/coleta/limpar-vencidos
+   * Limpa manualmente contratos vencidos do banco
+   */
+  async limparVencidos(req: Request, res: Response) {
+    try {
+      const result = await ColetaService.limparContratosVencidos();
+      res.json({ success: true, excluidos: result.excluidos });
+    } catch (error) {
+      logger.error('Erro ao limpar contratos vencidos manual', error);
+      res.status(500).json({ success: false, error: 'Erro ao limpar contratos vencidos' });
     }
   }
 }

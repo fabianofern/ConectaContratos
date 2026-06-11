@@ -269,7 +269,7 @@ export class AutomationExecutionService {
           // Baixa os links do contrato respeitando rate limits
           await rateLimitService.waitForDownloadLimit();
           
-          await ColetaService.baixarPdfsDosNovosContratos();
+          await ColetaService.baixarPdfsDeContrato(contrato);
           pdfsBaixadosCount++;
 
           const files = await prisma.contractFile.findMany({

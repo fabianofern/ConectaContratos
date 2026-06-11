@@ -277,7 +277,18 @@ export class PncpService {
 
     for (let attempt = 1; attempt <= retries; attempt++) {
       try {
-        const response = await fetch(url, {
+        let requestUrl = url;
+        
+        // Na última tentativa, reduz temporariamente o limit de registros para no máximo 200
+        if (attempt === retries && url.includes('tamanhoPagina=')) {
+          requestUrl = url.replace(/tamanhoPagina=\d+/, (match) => {
+            const val = parseInt(match.split('=')[1]);
+            return val > 200 ? 'tamanhoPagina=200' : match;
+          });
+          logger.info(`[PNCP] Última tentativa: reduzindo limit de registros temporariamente. Nova URL: ${requestUrl}`);
+        }
+
+        const response = await fetch(requestUrl, {
           headers: {
             'User-Agent': 'ConectaContratos/1.0',
           },
@@ -285,16 +296,18 @@ export class PncpService {
 
         // Se 429 (Too Many Requests), aguarda e tenta novamente
         if (response.status === 429) {
-          const delayMs = this.REQUEST_DELAY_MS * attempt;
+          const delayMs = attempt === 1 ? 5000 : 10000;
           logger.warn(`[PNCP] Rate limit (429). Aguardando ${delayMs}ms...`);
+          lastError = new Error(`Rate limit: 429 Too Many Requests`);
           await this.delay(delayMs);
           continue;
         }
 
-        // Se 500, tenta novamente com backoff
+        // Se 500+, tenta novamente com backoff
         if (response.status >= 500) {
-          const delayMs = this.REQUEST_DELAY_MS * attempt;
-          logger.warn(`[PNCP] Erro servidor (${response.status}). Tentativa ${attempt}/${retries}`);
+          const delayMs = attempt === 1 ? 5000 : 10000;
+          logger.warn(`[PNCP] Erro servidor (${response.status}). Tentativa ${attempt}/${retries}. Aguardando ${delayMs}ms...`);
+          lastError = new Error(`Erro servidor: HTTP ${response.status} ${response.statusText}`);
           await this.delay(delayMs);
           continue;
         }
@@ -302,13 +315,13 @@ export class PncpService {
         return response;
       } catch (error) {
         lastError = error as Error;
-        const delayMs = this.REQUEST_DELAY_MS * attempt;
+        const delayMs = attempt === 1 ? 5000 : 10000;
         logger.warn(`[PNCP] Erro de rede. Tentativa ${attempt}/${retries}. Aguardando ${delayMs}ms...`);
         await this.delay(delayMs);
       }
     }
 
-    throw new Error(`[PNCP] Falha após ${retries} tentativas: ${lastError?.message}`);
+    throw new Error(`[PNCP] Falha após ${retries} tentativas: ${lastError?.message || 'Erro desconhecido'}`);
   }
 
   private static delay(ms: number): Promise<void> {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Activity, Play, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Activity, Play, CheckCircle, XCircle, Clock, Square } from 'lucide-react';
 import { coletaService } from '../../services/coletaService';
 
 export const MonitoramentoTab = () => {
@@ -42,9 +42,26 @@ export const MonitoramentoTab = () => {
     }
   };
 
+  const handlePararColeta = async () => {
+    if (!window.confirm('Tem certeza de que deseja parar a coleta em execução?')) return;
+
+    setExecuting(true);
+    try {
+      await coletaService.cancelar();
+      alert('Solicitação de cancelamento enviada. O status deve mudar em instantes.');
+      setTimeout(fetchHistorico, 2000);
+    } catch (error) {
+      alert('Erro ao tentar parar a coleta.');
+    } finally {
+      setExecuting(false);
+    }
+  };
+
   const formatData = (isoStr: string) => {
     return new Date(isoStr).toLocaleString('pt-BR');
   };
+
+  const isColetaRodando = historico.some(item => item.status === 'RUNNING');
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-border p-8 animate-in fade-in duration-500 min-h-[400px]">
@@ -58,14 +75,26 @@ export const MonitoramentoTab = () => {
             <p className="text-xs text-text-muted">Acompanhe as execuções automáticas diárias (CRON)</p>
           </div>
         </div>
-        <button 
-          onClick={handleForcarColeta}
-          disabled={executing}
-          className="px-4 py-2 text-sm font-bold bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-all active:scale-95 flex items-center gap-2 disabled:opacity-50"
-        >
-          {executing ? <div className="animate-spin">⏳</div> : <Play className="w-4 h-4" />}
-          Forçar Coleta Agora
-        </button>
+        <div className="flex gap-2">
+          {isColetaRodando && (
+            <button 
+              onClick={handlePararColeta}
+              disabled={executing}
+              className="px-4 py-2 text-sm font-bold border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-all active:scale-95 flex items-center gap-2 disabled:opacity-50"
+            >
+              {executing ? <div className="animate-spin">⏳</div> : <Square className="w-4 h-4" />}
+              Parar Coleta
+            </button>
+          )}
+          <button 
+            onClick={handleForcarColeta}
+            disabled={executing || isColetaRodando}
+            className="px-4 py-2 text-sm font-bold bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-all active:scale-95 flex items-center gap-2 disabled:opacity-50"
+          >
+            {executing ? <div className="animate-spin">⏳</div> : <Play className="w-4 h-4" />}
+            Forçar Coleta Agora
+          </button>
+        </div>
       </div>
 
       {loading ? (

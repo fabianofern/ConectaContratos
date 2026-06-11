@@ -18,6 +18,8 @@ export const WhatsAppConfig = ({ config, onSaveSuccess }: WhatsAppConfigProps) =
   // WhatsApp connection state
   const [status, setStatus] = useState<string>('DISCONNECTED');
   const [qrCode, setQrCode] = useState<string | null>(null);
+  const [pairingNumber, setPairingNumber] = useState('');
+  const [pairingCode, setPairingCode] = useState<string | null>(null);
   const [connectedNumber, setConnectedNumber] = useState<string | null>(null);
   const [isLoadingStatus, setIsLoadingStatus] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
@@ -29,10 +31,11 @@ export const WhatsAppConfig = ({ config, onSaveSuccess }: WhatsAppConfigProps) =
   const fetchStatus = async (showLoading = false) => {
     if (showLoading) setIsLoadingStatus(true);
     try {
-      const res = await messageConfigService.getWhatsappStatus();
+      const res = await messageConfigService.getWhatsappStatus(pairingNumber || undefined);
       setStatus(res.status);
       setConnectedNumber(res.number || null);
       setQrCode(res.qrcode || null);
+      setPairingCode(res.pairingCode || null);
     } catch (error) {
       console.error('Erro ao consultar status da instância WhatsApp:', error);
     } finally {
@@ -273,34 +276,69 @@ export const WhatsAppConfig = ({ config, onSaveSuccess }: WhatsAppConfigProps) =
                 DESCONECTADO
               </div>
 
-              {qrCode ? (
-                <div className="space-y-3 flex flex-col items-center">
-                  <div className="bg-white p-4 border border-slate-200 rounded-2xl shadow-sm">
-                    {/* Evolution API retorna base64 pronto para src ou string de QR */}
-                    <img 
-                      src={qrCode.startsWith('data:') ? qrCode : `data:image/png;base64,${qrCode}`} 
-                      alt="WhatsApp QR Code"
-                      className="w-48 h-48 object-contain"
-                    />
+              {pairingCode ? (
+                <div className="space-y-4 flex flex-col items-center w-full animate-in fade-in zoom-in-95 duration-300">
+                  <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-6 text-center w-full shadow-inner">
+                    <p className="text-xs text-emerald-800 font-bold uppercase tracking-widest mb-2">Código de Pareamento</p>
+                    <span className="font-mono text-3xl font-black text-emerald-600 tracking-widest block py-2 select-all">{pairingCode}</span>
                   </div>
-                  <p className="text-xs text-slate-500 font-semibold max-w-[200px]">
-                    Escaneie este QR Code no aplicativo do seu celular para conectar.
-                  </p>
+                  <div className="text-left text-xs text-slate-500 font-semibold space-y-2.5 bg-white border border-slate-200/80 rounded-xl p-4 w-full">
+                    <p className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">Passo a Passo para Conexão:</p>
+                    <ol className="list-decimal list-inside space-y-1.5 leading-relaxed text-slate-600">
+                      <li>Abra o WhatsApp no seu smartphone</li>
+                      <li>Toque no menu (três pontos ou Ajustes)</li>
+                      <li>Selecione <strong className="text-slate-800">Aparelhos conectados</strong></li>
+                      <li>Toque em <strong className="text-slate-800">Conectar um aparelho</strong></li>
+                      <li>Escolha <strong className="text-emerald-700">Conectar com número de telefone</strong></li>
+                      <li>Insira o código numérico acima</li>
+                    </ol>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(pairingCode);
+                      alert('Código de pareamento copiado!');
+                    }}
+                    className="w-full text-center py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition"
+                  >
+                    Copiar Código de Pareamento
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPairingCode(null);
+                    }}
+                    className="text-xs text-slate-500 hover:text-slate-700 font-bold underline transition"
+                  >
+                    Usar outro número
+                  </button>
                 </div>
               ) : (
-                <div className="py-6 text-slate-400 flex flex-col items-center gap-2">
-                  {config.whatsappUrl ? (
-                    <>
-                      <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
-                      <p className="text-xs font-semibold max-w-[200px] text-slate-500">
-                        Aguardando geração do QR Code...
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-xs font-semibold text-slate-500">
-                      Salve as configurações para gerar o QR Code.
-                    </p>
-                  )}
+                <div className="w-full space-y-4 text-left">
+                  <div className="bg-amber-50/50 border border-amber-200/60 rounded-xl p-4 text-xs font-semibold text-amber-800 leading-relaxed">
+                    ⚠️ <strong>Atenção:</strong> O pareamento por QR Code foi substituído por código numérico de 8 dígitos para maior compatibilidade.
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="block text-xs font-bold text-slate-600">Celular para Pareamento (com DDI e DDD)</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={pairingNumber}
+                        onChange={(e) => setPairingNumber(e.target.value)}
+                        placeholder="Ex: 5511999998888"
+                        className="block w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fetchStatus(true)}
+                        disabled={isLoadingStatus || !pairingNumber.trim()}
+                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex-shrink-0 disabled:opacity-50"
+                      >
+                        {isLoadingStatus ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Gerar Código'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

@@ -12,6 +12,7 @@ import { EmpresasClientesTab } from '../components/tabs/EmpresasClientesTab';
 import { Automacao } from './Automacao';
 import { Mensagens } from './Mensagens';
 import { Equipe } from './Equipe';
+import { JobsTab } from '../components/tabs/JobsTab';
 import { useAuth } from '../contexts/AuthContext';
 import { ForcePasswordChangeModal } from '../components/auth/ForcePasswordChangeModal';
 
@@ -52,6 +53,7 @@ export const Dashboard = () => {
           {activeTab === 'automacao' && <Automacao />}
           {activeTab === 'mensagens' && <Mensagens />}
           {activeTab === 'equipe' && <Equipe />}
+          {activeTab === 'jobs' && <JobsTab />}
         </div>
       </main>
 

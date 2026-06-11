@@ -19,9 +19,10 @@ export class WhatsAppService {
   async getStatus(
     url: string,
     apiKey: string,
-    instanceName: string
-  ): Promise<{ status: string; number?: string; qrcode?: string }> {
-    const cacheKey = `${url}#${instanceName}`;
+    instanceName: string,
+    phoneNumber?: string
+  ): Promise<{ status: string; number?: string; qrcode?: string; pairingCode?: string }> {
+    const cacheKey = `${url}#${instanceName}#${phoneNumber || ''}`;
     const cached = WhatsAppService.statusCache.get(cacheKey);
     const now = Date.now();
 
@@ -30,6 +31,7 @@ export class WhatsAppService {
         status: cached.status,
         number: cached.number,
         qrcode: cached.qrcode,
+        pairingCode: (cached as any).pairingCode,
       };
     }
 
@@ -52,24 +54,41 @@ export class WhatsAppService {
         return result;
       }
 
-      // 2. Se não estiver conectado, tenta obter o QR Code (ou conectar)
-      // Pode ser necessário forçar uma requisição de conexão para gerar o QR se ele não estiver pronto
+      // 2. Se não estiver conectado, tenta obter o QR Code (ou Pairing Code)
       let qrcode: string | undefined = undefined;
+      let pairingCode: string | undefined = undefined;
       try {
-        const resConnect = await axios.post(
-          `${url}/instance/connect/${instanceName}`,
-          {},
-          {
-            headers: { apikey: apiKey },
-            timeout: 4000,
+        if (phoneNumber && phoneNumber.trim() !== '') {
+          const cleanPhone = phoneNumber.replace(/\D/g, '');
+          logger.info(`[WhatsApp] Solicitando código de pareamento para o número ${cleanPhone}`);
+          const resConnect = await axios.get(
+            `${url}/instance/connect/${instanceName}?number=${cleanPhone}`,
+            {
+              headers: { apikey: apiKey },
+              timeout: 4000,
+            }
+          );
+          if (resConnect.data?.code) {
+            pairingCode = resConnect.data.code;
+          } else if (resConnect.data?.pairingCode) {
+            pairingCode = resConnect.data.pairingCode;
           }
-        );
-        if (resConnect.data?.code) {
-          qrcode = resConnect.data.code; // QR code em formato base64 ou string
-        } else if (resConnect.data?.qrcode?.base64) {
-          qrcode = resConnect.data.qrcode.base64;
-        } else if (resConnect.data?.base64) {
-          qrcode = resConnect.data.base64;
+        } else {
+          const resConnect = await axios.post(
+            `${url}/instance/connect/${instanceName}`,
+            {},
+            {
+              headers: { apikey: apiKey },
+              timeout: 4000,
+            }
+          );
+          if (resConnect.data?.code) {
+            qrcode = resConnect.data.code; // QR code em formato base64 ou string
+          } else if (resConnect.data?.qrcode?.base64) {
+            qrcode = resConnect.data.qrcode.base64;
+          } else if (resConnect.data?.base64) {
+            qrcode = resConnect.data.base64;
+          }
         }
       } catch (errConnect: any) {
         // Se a instância não existe, podemos tentar criá-la ou apenas reportar desconectado
@@ -79,12 +98,21 @@ export class WhatsAppService {
           await this.createInstance(url, apiKey, instanceName);
           // Tenta conectar novamente
           try {
-            const resConnectRetry = await axios.post(
-              `${url}/instance/connect/${instanceName}`,
-              {},
-              { headers: { apikey: apiKey }, timeout: 4000 }
-            );
-            qrcode = resConnectRetry.data?.code || resConnectRetry.data?.qrcode?.base64 || resConnectRetry.data?.base64;
+            if (phoneNumber && phoneNumber.trim() !== '') {
+              const cleanPhone = phoneNumber.replace(/\D/g, '');
+              const resConnectRetry = await axios.get(
+                `${url}/instance/connect/${instanceName}?number=${cleanPhone}`,
+                { headers: { apikey: apiKey }, timeout: 4000 }
+              );
+              pairingCode = resConnectRetry.data?.code || resConnectRetry.data?.pairingCode;
+            } else {
+              const resConnectRetry = await axios.post(
+                `${url}/instance/connect/${instanceName}`,
+                {},
+                { headers: { apikey: apiKey }, timeout: 4000 }
+              );
+              qrcode = resConnectRetry.data?.code || resConnectRetry.data?.qrcode?.base64 || resConnectRetry.data?.base64;
+            }
           } catch (e) {}
         }
       }
@@ -92,6 +120,7 @@ export class WhatsAppService {
       const result = {
         status: 'DISCONNECTED',
         qrcode,
+        pairingCode,
       };
 
       WhatsAppService.statusCache.set(cacheKey, { ...result, timestamp: now });

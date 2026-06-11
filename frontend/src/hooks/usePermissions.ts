@@ -29,9 +29,10 @@ export function usePermissions() {
     if (can('monitoramento')) tabs.push('monitoramento');
     if (can('configuracoes')) tabs.push('configuracoes');
     if (can('equipe')) tabs.push('equipe');
+    if (can('jobs') || can('monitoramento') || isAdmin) tabs.push('jobs');
     if (can('arquivosPdfs')) tabs.push('arquivos');
     return tabs;
-  }, [permissions]);
+  }, [permissions, isAdmin]);
 
   return {
     can,
