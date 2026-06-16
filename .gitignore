@@ -12,6 +12,8 @@ dist/
 /*.txt
 /*.texto
 /*.text
+/*.plain
+/*.Texto
 
 
 # Backend

@@ -129,7 +129,11 @@ export const MonitoramentoTab = () => {
                       {item.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-bold text-gray-700">{item.contratosInseridos}</td>
+                  <td className="px-4 py-3 font-bold text-gray-700 text-xs">
+                    {item.status === 'COMPLETED' && item.contratosInseridos === 0 
+                      ? <span className="text-slate-500 font-semibold italic">Não há dados novos</span>
+                      : item.contratosInseridos}
+                  </td>
                   <td className="px-4 py-3 text-gray-500 text-xs flex items-center gap-1">
                     <Clock className="w-3 h-3" /> {item.startedAt ? formatData(item.startedAt) : '-'}
                   </td>

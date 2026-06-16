@@ -73,6 +73,10 @@ export class ColetaService {
         data: {
           status: 'COMPLETED',
           contratosInseridos: stats.inseridos,
+          totalRegistros: stats.totalRegistros,
+          totalPaginas: stats.totalPaginas,
+          paginasProcessadas: stats.paginaAtual,
+          errorMessage: stats.inseridos === 0 ? 'Não há dados novos' : null,
           completedAt: new Date(),
         },
       });
@@ -85,12 +89,13 @@ export class ColetaService {
         update: {
           contratosColetados: stats.inseridos,
           status: 'SUCESSO',
-          erro: null,
+          erro: stats.inseridos === 0 ? 'Não há dados novos' : null,
         },
         create: {
           data: dataColeta,
           contratosColetados: stats.inseridos,
           status: 'SUCESSO',
+          erro: stats.inseridos === 0 ? 'Não há dados novos' : null,
         },
       });
 

@@ -1,0 +1,35 @@
+O Motor de Automação Inteligente (AutomationExecutionService.ts) processa e cruza de forma autônoma os novos contratos coletados do PNCP com os perfis de interesse de cada cliente. Ele opera através de um fluxo estruturado em fases:
+
+1. Gatilho e Agendamento (automationCron.ts)
+Um agendamento do Node-Cron roda a cada minuto verificando a tabela AutomationConfig.
+Se houver uma automação configurada como ativa para o horário atual (ex: 14:30) e para o dia da semana corrente (ex: SEG), ela é disparada em segundo plano.
+2. Fase Pré-requisito: Validação da Coleta Diária
+O motor valida se a tabela ColetaDiaria possui um registro de SUCESSO gravado para o dia de hoje.
+Segurança: Se a coleta diária falhou ou ainda não foi executada, a automação é abortada para evitar falsos negativos ou processamento de dados desatualizados.
+3. Fase 1: Filtro no Banco de Dados (PostgreSQL)
+O motor realiza uma consulta rápida no banco de dados local filtrando apenas contratos com data de publicação (dataPublicacaoPncp) do dia anterior (ontem).
+Aplica as regras básicas de filtragem cadastradas na configuração do cliente:
+Localização: Estado (UF) do órgão contratante.
+Regras Governamentais: Esfera (Federal, Estadual, Municipal) e Poder (Executivo, Legislativo, Judiciário).
+Valores: Faixa de valor global mínimo e máximo.
+Palavra-chave do Objeto: Termo contido no título ou resumo do objeto do contrato.
+Limita o lote a no máximo 200 contratos elegíveis por execução para garantir alta performance.
+4. Fase 2: Download sob Demanda e Análise Avançada de PDFs
+Para cada contrato que passou nos filtros da Fase 1, o motor executa as seguintes etapas:
+
+Download dos Arquivos: Identifica os documentos/links associados no PNCP e faz o download seguro dos PDFs locais para a pasta /downloads (respeitando limites de requisições por segundo para não sofrer bloqueio do PNCP - Erro 429).
+Extração de Texto: O sistema extrai e limpa o texto interno contido nos PDFs baixados (PdfService).
+Avaliação de Palavras-chave (ThresholdService): Cruza o texto extraído com o grupo de palavras-chave associadas à automação do cliente.
+Se atingir o Limiar/Threshold mínimo configurado (ex: o PDF precisa conter pelo menos 3 termos relacionados) ou possuir match direto, o contrato é considerado uma correspondência positiva (Match).
+5. Criação da Oportunidade e Notificação
+CRM: O motor cria automaticamente uma nova Oportunidade (Opportunity) com status NOVA vinculada ao cliente e ao contrato vencedor.
+Mensagens Automáticas: Enfileira no banco de dados os alertas para envio imediato de notificações via E-mail (API Resend) e/ou WhatsApp (API Evolution), de acordo com as preferências ativadas no perfil do cliente.
+
+
+O Motor de Automação não executa a Coleta Diária de Contratos novamente.
+
+Ele atua de forma passiva em relação à busca de dados na API externa do PNCP:
+
+Ele apenas consulta a tabela ColetaDiaria no banco de dados local para validar se a coleta do dia já foi concluída com sucesso.
+Caso tenha sido concluída, ele trabalha exclusivamente com os contratos que já foram baixados e salvos localmente no banco de dados.
+Se a coleta diária falhar ou não rodar, a automação simplesmente não executa (entra em status FALHA avisando que a coleta diária não foi realizada), evitando fazer requisições redundantes ou pesadas para a API externa.

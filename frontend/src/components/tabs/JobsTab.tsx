@@ -44,7 +44,7 @@ export const JobsTab = () => {
       id: 'processador-fila',
       name: 'Processador de Fila de Mensagens',
       description: 'Varre e consome as mensagens agendadas e enfileiradas no banco de dados para envio automático via WhatsApp (Evolution API) e E-mail (Resend API), respeitando limites de taxa e políticas de anti-bloqueio.',
-      schedule: 'A cada 30 segundos de forma contínua',
+      schedule: 'A cada 5 minutos',
       status: 'ACTIVE',
       lastRun: 'Processamento contínuo ativo',
       icon: MessageSquare,

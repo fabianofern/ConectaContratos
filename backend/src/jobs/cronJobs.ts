@@ -39,8 +39,8 @@ export const iniciarCronJobs = (): void => {
   // Automação inteligente (roda a cada minuto para checar)
   setupAutomationCron();
 
-  // Processador de fila de mensagens (roda a cada 30 segundos)
-  cron.schedule('*/30 * * * * *', async () => {
+  // Processador de fila de mensagens (roda de 5 em 5 minutos)
+  cron.schedule('*/5 * * * *', async () => {
     try {
       await messageQueueService.processQueue();
     } catch (error) {

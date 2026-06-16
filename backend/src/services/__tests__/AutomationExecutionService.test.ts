@@ -177,6 +177,30 @@ describe('AutomationExecutionService', () => {
 
       await service.processPhases(configId, userId, logId);
 
+      // Deve buscar os contratos com dataPublicacaoPncp no período de ontem
+      expect(prisma.contract.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            dataPublicacaoPncp: expect.objectContaining({
+              gte: expect.any(Date),
+              lte: expect.any(Date),
+            }),
+          }),
+        })
+      );
+
+      // Garante que a data inicial buscada seja ontem (data 1 dia anterior à data atual)
+      const callArgs = vi.mocked(prisma.contract.findMany).mock.calls[0][0] as any;
+      const gteDate = callArgs.where.dataPublicacaoPncp.gte as Date;
+      const lteDate = callArgs.where.dataPublicacaoPncp.lte as Date;
+      
+      const hoje = new Date();
+      const ontem = new Date();
+      ontem.setDate(hoje.getDate() - 1);
+      
+      expect(gteDate.getDate()).toBe(ontem.getDate());
+      expect(lteDate.getDate()).toBe(ontem.getDate());
+
       // Deve atualizar status do log para SUCESSO
       expect(prisma.automationLog.update).toHaveBeenCalledWith({
         where: { id: logId },

@@ -143,15 +143,17 @@ export class AutomationExecutionService {
       exec.phase = 1;
       exec.progress = 40;
 
-      const hojeStart = new Date();
-      hojeStart.setHours(0, 0, 0, 0);
-      const hojeEnd = new Date();
-      hojeEnd.setHours(23, 59, 59, 999);
+      const ontemStart = new Date();
+      ontemStart.setDate(ontemStart.getDate() - 1);
+      ontemStart.setHours(0, 0, 0, 0);
+      const ontemEnd = new Date();
+      ontemEnd.setDate(ontemEnd.getDate() - 1);
+      ontemEnd.setHours(23, 59, 59, 999);
 
       const filterConditions: any = {
         dataPublicacaoPncp: {
-          gte: hojeStart,
-          lte: hojeEnd,
+          gte: ontemStart,
+          lte: ontemEnd,
         },
         statusProcessamento: { not: 'ERRO' },
       };

@@ -46,7 +46,6 @@ export class ContractImportService {
   ): Promise<{ inseridos: number; duplicados: number; erro: number; totalPaginas: number; paginaAtual: number; totalRegistros: number }> {
     const stats = { inseridos: 0, duplicados: 0, erro: 0 };
     
-    const singlePageOnly = filters.pagina !== undefined;
     let paginaAtual = parseInt(filters.pagina || '1');
     let paginasRestantes = 1;
     let totalPaginas = 1;
@@ -173,7 +172,7 @@ export class ContractImportService {
 
         logger.success(`Página ${numeroPagina} concluída.`);
 
-        if (singlePageOnly || paginasRestantes <= 0) {
+        if (paginasRestantes <= 0) {
           paginasRestantes = 0;
         } else {
           paginaAtual = numeroPagina + 1;
